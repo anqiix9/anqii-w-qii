@@ -145,71 +145,82 @@ const heartB=makeParticleHeart(0x9294c9,new THREE.Vector3(.24,0,.14),1.9,Math.PI
 
 const photoMeshes=[];const raycaster=new THREE.Raycaster();const pointer=new THREE.Vector2();
 let entered=false,photoPhase='idle',phaseStart=0,photos=[];
-function addPhotoTexture(texture,src,index,total){
+function addPhotoTexture(texture,src,index,total,width,height){
+ // Larger cards preserve the original image ratio for clearer memories.
+ const cardWidth=1.32,ratio=width/Math.max(1,height);
+ const cardHeight=THREE.MathUtils.clamp(cardWidth/ratio,.92,1.82);
  const material=new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide});
- const mesh=new THREE.Mesh(new THREE.PlaneGeometry(.72,.9),material);
- mesh.userData={src,index};
- const angle=Math.random()*Math.PI*2,r=3.2+Math.random()*2.7;
+ const mesh=new THREE.Mesh(new THREE.PlaneGeometry(cardWidth,cardHeight),material);
+ mesh.userData={src,index,cardWidth,cardHeight};
+ const angle=Math.random()*Math.PI*2,r=4.2+Math.random()*2.2;
  mesh.position.set(Math.cos(angle)*r,(Math.random()-.5)*7,(Math.random()-.5)*5);
  mesh.rotation.set((Math.random()-.5)*.8,(Math.random()-.5)*.8,(Math.random()-.5)*1.1);
  mesh.scale.setScalar(.001);photoGroup.add(mesh);photoMeshes.push(mesh);
 }
 function makeTextureFromFile(file){
- return new Promise(resolve=>{
+ return new Promise((resolve,reject)=>{
   const url=URL.createObjectURL(file),img=new Image();
-  img.onload=()=>{const tex=new THREE.Texture(img);tex.colorSpace=THREE.SRGBColorSpace;tex.needsUpdate=true;resolve({tex,url});};
+  img.onload=()=>{const tex=new THREE.Texture(img);tex.colorSpace=THREE.SRGBColorSpace;tex.needsUpdate=true;resolve({tex,url,width:img.naturalWidth,height:img.naturalHeight});};
+  img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('无法读取图片：'+file.name));};
   img.src=url;
  });
 }
 async function loadPhotos(files){
  const selected=[...files].filter(f=>f.type.startsWith('image/'));if(!selected.length)return;
- for(const p of photoMeshes){photoGroup.remove(p);p.geometry.dispose();p.material.map?.dispose();p.material.dispose();}
- photoMeshes.length=0;photos=[];
- const loaded=await Promise.all(selected.map(makeTextureFromFile));photos=loaded;
- loaded.forEach((item,i)=>addPhotoTexture(item.tex,item.url,i,loaded.length));
- if(entered)startPhotoSequence();
+ try{
+  const loaded=await Promise.all(selected.map(makeTextureFromFile));
+  // Append new images. Existing photos are never removed on another upload.
+  const startIndex=photoMeshes.length;
+  loaded.forEach((item,i)=>{photos.push(item);addPhotoTexture(item.tex,item.url,startIndex+i,photos.length,item.width,item.height);});
+  if(entered)startPhotoSequence();
+  document.querySelector('#status').textContent='已加入 '+loaded.length+' 张新照片 · 总共 '+photoMeshes.length+' 张';
+ }catch(err){alert(err.message||'图片读取失败');}
 }
 function startPhotoSequence(){
  if(!photoMeshes.length){document.querySelector('#status').textContent='先添加你们的照片，让回忆组成爱心 ♡';return;}
- photoPhase='floatIn';phaseStart=performance.now()/1000;
+ const now=performance.now()/1000;
+ photoMeshes.forEach(m=>{
+  m.userData.from=m.position.clone();
+  const target=targetForPhoto(m.userData.index,photoMeshes.length);
+  m.userData.target=target.p;
+  m.userData.targetRotation=target.rot;
+  m.userData.startScale=m.scale.x;
+ });
+ photoPhase='floatIn';phaseStart=now;
  document.querySelector('#status').textContent='OUR MEMORIES, FLOATING TOGETHER';
 }
-document.querySelector('#photos').addEventListener('change',e=>loadPhotos(e.target.files));
+document.querySelector('#photos').addEventListener('change',e=>{loadPhotos(e.target.files);e.target.value='';});
 
-function heartSlot(i,n,layer=0){
- const t=(i/n)*Math.PI*2,p=makeHeartPoint(t,3.45),z=(layer-1)*.58;
- return new THREE.Vector3(p.x,p.y,z);
-}
 function targetForPhoto(i,n){
- const layers=3,perLayer=Math.ceil(n/layers),layer=Math.floor(i/perLayer),local=i%perLayer;
- const count=Math.min(perLayer,n-layer*perLayer),p=heartSlot(local,count,layer),t=(local/Math.max(1,count))*Math.PI*2;
+ // Photos follow the outer heart contour in nested rings, keeping the glowing inner heart visible.
+ const rings=Math.max(1,Math.ceil(n/12)),perRing=Math.ceil(n/rings);
+ const ring=Math.floor(i/perRing),local=i%perRing;
+ const count=Math.min(perRing,n-ring*perRing),t=(local/Math.max(1,count))*Math.PI*2;
+ const scale=3.35-ring*.48;
+ const p=makeHeartPoint(t,scale);
+ p.z=(ring-(rings-1)/2)*.42;
  const dx=48*Math.pow(Math.sin(t),2)*Math.cos(t);
- const dy=(-13*Math.sin(t)+10*Math.sin(2*t)+6*Math.sin(3*t)+4*Math.sin(4*t))/16*3.45;
+ const dy=(-13*Math.sin(t)+10*Math.sin(2*t)+6*Math.sin(3*t)+4*Math.sin(4*t))/16*scale;
  return {p,rot:Math.atan2(dy,dx)+Math.PI/2};
 }
 function animatePhotoPhase(now){
  if(!photoMeshes.length||photoPhase==='idle')return;
  const elapsed=now-phaseStart;
  if(photoPhase==='floatIn'){
+  let allDone=true;
   photoMeshes.forEach((m,i)=>{
-   const delay=i*.055,k=THREE.MathUtils.clamp((elapsed-delay)/.85,0,1),e=1-Math.pow(1-k,3);
-   const start=m.userData.start||m.position.clone();m.position.lerpVectors(start,new THREE.Vector3(0,0,0),e);
-   m.scale.setScalar(.72*e);
+   const delay=i*.045,k=THREE.MathUtils.clamp((elapsed-delay)/1.05,0,1),e=1-Math.pow(1-k,3);
+   const from=m.userData.from||m.position,target=m.userData.target||new THREE.Vector3();
+   m.position.lerpVectors(from,target,e);
+   m.rotation.z=THREE.MathUtils.lerp(m.rotation.z,m.userData.targetRotation||0,e);
+   m.rotation.x=THREE.MathUtils.lerp(m.rotation.x,0,e);
+   m.rotation.y=THREE.MathUtils.lerp(m.rotation.y,0,e);
+   m.scale.setScalar(THREE.MathUtils.lerp(m.userData.startScale||.001,1,e));
+   if(k<1)allDone=false;
   });
-  if(elapsed>Math.max(1.1,photoMeshes.length*.055+1)){photoPhase='hold';phaseStart=now;document.querySelector('#status').textContent='EVERY PICTURE HOLDS A MEMORY';}
- }else if(photoPhase==='hold'){
-  if(elapsed>=3){photoPhase='form';phaseStart=now;document.querySelector('#status').textContent='EIGHT YEARS, ONE HEART';}
- }else if(photoPhase==='form'){
-  photoMeshes.forEach((m,i)=>{
-   const {p,rot}=targetForPhoto(i,photoMeshes.length),delay=i*.012;
-   const k=THREE.MathUtils.clamp((elapsed-delay)/1.65,0,1),e=k*k*(3-2*k);
-   m.position.lerp(p,e);m.rotation.z=THREE.MathUtils.lerp(m.rotation.z,rot,e*.12);
-   m.rotation.x=THREE.MathUtils.lerp(m.rotation.x,0,e*.12);m.rotation.y=THREE.MathUtils.lerp(m.rotation.y,0,e*.12);
-   m.scale.setScalar(THREE.MathUtils.lerp(m.scale.x,.72,e));
-  });
-  if(elapsed>2.8){photoPhase='done';document.querySelector('#status').textContent='TWO HEARTS · ONE UNIVERSE';}
+  if(allDone){photoPhase='done';document.querySelector('#status').textContent='TWO HEARTS · ONE UNIVERSE';}
  }else if(photoPhase==='done'){
-  photoMeshes.forEach((m,i)=>{m.position.y+=Math.sin(now*.7+i)*.00035;});
+  photoMeshes.forEach((m,i)=>{m.position.y+=Math.sin(now*.7+i)*.00012;});
  }
 }
 document.querySelector('#enter').addEventListener('click',()=>{
