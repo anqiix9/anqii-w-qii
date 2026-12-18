@@ -1,42 +1,47 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#000">
 <title>Two Hearts, One Universe</title>
 <style>
-:root{--bg:#000;--white:#f4f1f7}
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:var(--white);font-family:"KaiTi","STKaiti","Noto Serif CJK SC",serif}
-body{touch-action:none}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#f4f1f7;font-family:"KaiTi","STKaiti","Noto Serif CJK SC",serif}
 #scene{position:fixed;inset:0}
 canvas{display:block;width:100%;height:100%}
-#intro{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:#000;transition:opacity 1.2s ease}
+#intro{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:#000;transition:opacity 1.2s}
 .intro-inner{text-align:center;padding:28px}
 .intro-inner h1{font-size:clamp(27px,6vw,48px);font-weight:400;letter-spacing:.13em;margin:0 0 12px;color:#eee8f4}
 .intro-inner p{font-size:12px;letter-spacing:.28em;color:#aaa2b2;margin:0 0 34px}
-#enter{border:1px solid rgba(220,210,235,.55);background:transparent;color:#eee;padding:13px 28px;border-radius:99px;letter-spacing:.18em;font:inherit;font-size:12px}
+#enter{border:1px solid #888;background:transparent;color:#eee;padding:13px 28px;border-radius:99px;letter-spacing:.18em;font:inherit;font-size:12px}
 #topline{position:fixed;top:22px;left:0;right:0;text-align:center;pointer-events:none;z-index:2;opacity:.8}
 #topline strong{font-weight:400;letter-spacing:.25em;font-size:12px}
-#hint{position:fixed;bottom:24px;left:0;right:0;text-align:center;color:rgba(255,255,255,.55);font-size:11px;letter-spacing:.12em;pointer-events:none;z-index:2}
+#hint{position:fixed;bottom:24px;left:0;right:0;text-align:center;color:#888;font-size:11px;letter-spacing:.12em;pointer-events:none;z-index:2}
 #tools{position:fixed;right:15px;bottom:15px;display:flex;gap:8px;z-index:4}
-.tool,#videoTools button{border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.68);color:#eee;border-radius:30px;padding:9px 13px;font:12px inherit;backdrop-filter:blur(8px)}
+.tool,#videoTools button{border:1px solid #555;background:#080808;color:#eee;border-radius:30px;padding:9px 13px;font:12px inherit}
 #uploadbar{position:fixed;left:15px;bottom:15px;display:flex;gap:8px;z-index:4}
-#uploadbar label{border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.62);color:#eee;border-radius:30px;padding:9px 13px;font-size:12px;backdrop-filter:blur(8px)}
+#uploadbar label{border:1px solid #555;background:#080808;color:#eee;border-radius:30px;padding:9px 13px;font-size:12px}
 input[type=file]{display:none}
-#status{position:fixed;top:48px;left:0;right:0;text-align:center;font-size:10px;letter-spacing:.12em;color:rgba(255,255,255,.55);z-index:2;pointer-events:none}
-#photoModal{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;padding:22px}
-#photoModal img{max-width:min(90vw,680px);max-height:82vh;object-fit:contain}
+#status{position:fixed;top:48px;left:0;right:0;text-align:center;font-size:10px;letter-spacing:.12em;color:#aaa;z-index:2;pointer-events:none}
+#photoModal{position:fixed;inset:0;z-index:8;background:#000e;display:none;align-items:center;justify-content:center;padding:22px}
+#photoModal img{max-width:90vw;max-height:82vh;object-fit:contain}
 #closeModal{position:absolute;top:20px;right:20px;border:1px solid #777;background:#000;color:#fff;border-radius:50%;width:38px;height:38px;font-size:20px}
-#videoTools{position:fixed;left:15px;top:68px;display:flex;gap:8px;z-index:4;flex-wrap:wrap;max-width:calc(100vw - 30px)}
-#authPanel{position:fixed;inset:0;z-index:12;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;padding:20px}
-.auth-card{width:min(92vw,360px);border:1px solid rgba(255,255,255,.25);background:#090909;padding:24px;border-radius:16px}
-.auth-card h2{font-weight:400;letter-spacing:.12em;font-size:18px;margin:0 0 18px}
-.auth-card input{display:block;width:100%;margin:10px 0;padding:12px;border:1px solid #444;background:#111;color:#fff;border-radius:8px;font:14px inherit}
+#videoTools{position:fixed;left:15px;top:68px;display:flex;gap:8px;z-index:4;flex-wrap:wrap}
+#authPanel{position:fixed;inset:0;z-index:12;background:#000e;display:none;align-items:center;justify-content:center;padding:20px}
+.auth-card{width:min(92vw,360px);border:1px solid #555;background:#090909;padding:24px;border-radius:16px}
+.auth-card h2{font-weight:400;letter-spacing:.12em;font-size:18px}
+.auth-card input{display:block;width:100%;margin:10px 0;padding:12px;border:1px solid #444;background:#111;color:#fff;border-radius:8px}
 .auth-card button{margin:8px 8px 0 0;padding:10px 14px;border:1px solid #777;background:#111;color:#fff;border-radius:24px}
 #authMessage{font-size:12px;color:#c9b6d8;min-height:18px;margin-top:10px}
-@media(max-width:600px){#uploadbar{left:10px;bottom:12px}#tools{right:10px;bottom:12px}.tool,#uploadbar label,#videoTools button{padding:9px 10px;font-size:11px}#hint{bottom:65px}#videoTools{left:10px;top:65px}}
+@media(max-width:600px){
+ #uploadbar{left:10px;bottom:12px}
+ #tools{right:10px;bottom:12px}
+ .tool,#uploadbar label,#videoTools button{padding:9px 10px;font-size:11px}
+ #hint{bottom:65px}
+ #videoTools{left:10px;top:65px}
+}
 </style>
 </head>
 <body>
@@ -45,35 +50,58 @@ input[type=file]{display:none}
 <div id="status">A LITTLE WORLD MADE OF OUR MEMORIES</div>
 <div id="hint">拖动旋转 · 双指缩放 · 双击照片查看</div>
 
-<div id="intro"><div class="intro-inner"><h1>8 Years Together</h1><p>TWO HEARTS · ONE STORY</p><button id="enter">TAP TO ENTER ♡</button></div></div>
+<div id="intro">
+ <div class="intro-inner">
+  <h1>8 Years Together</h1>
+  <p>TWO HEARTS · ONE STORY</p>
+  <button id="enter">TAP TO ENTER ♡</button>
+ </div>
+</div>
 
 <div id="uploadbar">
-  <label for="photos">＋ 添加照片</label><input id="photos" type="file" accept="image/*" multiple>
-  <label for="music">♫ 添加音乐</label><input id="music" type="file" accept="audio/*">
+ <label for="photos">＋ 添加照片</label>
+ <input id="photos" type="file" accept="image/*" multiple>
+ <label for="music">♫ 添加音乐</label>
+ <input id="music" type="file" accept="audio/*">
 </div>
-<div id="tools"><button class="tool" id="musicToggle">♫ 音乐：关</button><button class="tool" id="reset">重置视角</button></div>
+
+<div id="tools">
+ <button class="tool" id="musicToggle">♫ 音乐：关</button>
+ <button class="tool" id="reset">重置视角</button>
+</div>
+
 <div id="videoTools">
-  <button id="videoUploadButton">＋ 上传视频</button>
-  <button id="videoSoundButton">视频声音：关</button>
-  <button id="ownerLoginButton">登录上传</button>
+ <button id="videoUploadButton">＋ 上传视频</button>
+ <button id="videoSoundButton">视频声音：关</button>
+ <button id="ownerLoginButton">登录上传</button>
 </div>
+
 <input id="videoFiles" type="file" accept="video/mp4,video/webm,video/quicktime" multiple style="display:none">
 <video id="cloudVideo" playsinline loop muted crossorigin="anonymous" style="display:none"></video>
 <audio id="audio" loop></audio>
-<div id="photoModal"><button id="closeModal">×</button><img id="modalImage" alt="回忆照片"></div>
-<div id="authPanel"><div class="auth-card">
+
+<div id="photoModal">
+ <button id="closeModal">×</button>
+ <img id="modalImage" alt="回忆照片">
+</div>
+
+<div id="authPanel">
+ <div class="auth-card">
   <h2>OWNER ACCESS</h2>
   <form id="authForm">
-    <input id="ownerEmail" type="email" placeholder="Supabase 登录邮箱" required autocomplete="username">
-    <input id="ownerPassword" type="password" placeholder="Supabase 密码" required autocomplete="current-password">
-    <button type="submit">登录</button><button type="button" id="closeAuth">关闭</button>
+   <input id="ownerEmail" type="email" placeholder="Supabase 登录邮箱" required>
+   <input id="ownerPassword" type="password" placeholder="Supabase 密码" required>
+   <button type="submit">登录</button>
+   <button type="button" id="closeAuth">关闭</button>
   </form>
-  <div id="authMessage">只在你自己的网页中输入账号密码，不要发给任何人。</div>
-</div></div>
+  <div id="authMessage">只在你自己的网页中输入账号密码。</div>
+ </div>
+</div>
 
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
 </script>
+
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -82,102 +110,151 @@ import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2
 const SUPABASE_URL='https://dsjzhgofwaxkzzkpbgad.supabase.co';
 const SUPABASE_KEY='sb_publishable_SUOuIltCbcICrQlinIyNlg_K26pYN_S';
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
+const BUCKET='heart-media';
 
 const mount=document.querySelector('#scene');
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x000000);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x000000);
+
 const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,100);
 camera.position.set(0,0,15);
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
-renderer.outputColorSpace=THREE.SRGBColorSpace;mount.appendChild(renderer.domElement);
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+mount.appendChild(renderer.domElement);
 
 const controls=new OrbitControls(camera,renderer.domElement);
-controls.enableDamping=true;controls.dampingFactor=.055;controls.minDistance=7;controls.maxDistance=24;
-controls.enablePan=false;controls.autoRotate=true;controls.autoRotateSpeed=.32;
+controls.enableDamping=true;
+controls.dampingFactor=.055;
+controls.minDistance=7;
+controls.maxDistance=24;
+controls.enablePan=false;
+controls.autoRotate=true;
+controls.autoRotateSpeed=.32;
+
 scene.add(new THREE.AmbientLight(0xffffff,.8));
-const keyLight=new THREE.PointLight(0xffffff,1.4,30);keyLight.position.set(3,5,8);scene.add(keyLight);
+const light=new THREE.PointLight(0xffffff,1.4,30);
+light.position.set(3,5,8);
+scene.add(light);
 
-const world=new THREE.Group();scene.add(world);
-const photoGroup=new THREE.Group();world.add(photoGroup);
-const heartGroup=new THREE.Group();world.add(heartGroup);
-const bgGroup=new THREE.Group();scene.add(bgGroup);
+const world=new THREE.Group();
+scene.add(world);
+const photoGroup=new THREE.Group();
+world.add(photoGroup);
+const heartGroup=new THREE.Group();
+world.add(heartGroup);
+const bgGroup=new THREE.Group();
+scene.add(bgGroup);
 
-// Video plane is placed in the central heart area.
+/* 中央视频 */
 const cloudVideo=document.querySelector('#cloudVideo');
 const videoTexture=new THREE.VideoTexture(cloudVideo);
 videoTexture.colorSpace=THREE.SRGBColorSpace;
-const videoMaterial=new THREE.MeshBasicMaterial({map:videoTexture,side:THREE.DoubleSide,transparent:true,opacity:.96});
+const videoMaterial=new THREE.MeshBasicMaterial({
+ map:videoTexture,side:THREE.DoubleSide,transparent:true,opacity:.96
+});
 const videoMesh=new THREE.Mesh(new THREE.PlaneGeometry(2.05,1.16),videoMaterial);
-videoMesh.position.set(0,-.12,1.38);world.add(videoMesh);
+videoMesh.position.set(0,-.12,1.38);
+world.add(videoMesh);
 
+/* 粒子爱心 */
 function makeHeartPoint(t,scale=1){
  const x=16*Math.pow(Math.sin(t),3);
  const y=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t);
  return new THREE.Vector3(x/16*scale,-y/16*scale,0);
 }
+
 function makeParticleHeart(color,offset,scale,phase){
- const count=1250,positions=new Float32Array(count*3);
+ const count=1250;
+ const positions=new Float32Array(count*3);
  for(let i=0;i<count;i++){
-  const t=Math.random()*Math.PI*2,p=makeHeartPoint(t,scale),fill=Math.sqrt(Math.random()),jitter=(Math.random()-.5)*.16;
+  const t=Math.random()*Math.PI*2;
+  const p=makeHeartPoint(t,scale);
+  const fill=Math.sqrt(Math.random());
+  const jitter=(Math.random()-.5)*.16;
   positions[i*3]=p.x*fill+offset.x+jitter;
   positions[i*3+1]=p.y*fill+offset.y+jitter;
   positions[i*3+2]=(Math.random()-.5)*.48+offset.z;
  }
- const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(positions,3));
- const mat=new THREE.PointsMaterial({color,size:.035,transparent:true,opacity:.82,blending:THREE.AdditiveBlending,depthWrite:false});
- const points=new THREE.Points(geo,mat);points.userData.phase=phase;heartGroup.add(points);return points;
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.BufferAttribute(positions,3));
+ const mat=new THREE.PointsMaterial({
+  color,size:.035,transparent:true,opacity:.82,
+  blending:THREE.AdditiveBlending,depthWrite:false
+ });
+ const points=new THREE.Points(geo,mat);
+ points.userData.phase=phase;
+ heartGroup.add(points);
+ return points;
 }
+
 const heartA=makeParticleHeart(0xc7a6d9,new THREE.Vector3(-.24,0,0),1.9,0);
 const heartB=makeParticleHeart(0x9294c9,new THREE.Vector3(.24,0,.14),1.9,Math.PI);
 
-{
- const count=1900,pos=new Float32Array(count*3);
- for(let i=0;i<count;i++){pos[i*3]=(Math.random()-.5)*23;pos[i*3+1]=(Math.random()-.5)*16;pos[i*3+2]=(Math.random()-.5)*13-2;}
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
- bgGroup.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:.018,transparent:true,opacity:.58,blending:THREE.AdditiveBlending,depthWrite:false})));
+/* 背景漂浮粒子 */
+function makeDust(count,size,opacity){
+ const pos=new Float32Array(count*3);
+ for(let i=0;i<count;i++){
+  pos[i*3]=(Math.random()-.5)*23;
+  pos[i*3+1]=(Math.random()-.5)*16;
+  pos[i*3+2]=(Math.random()-.5)*13-2;
+ }
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+ const mat=new THREE.PointsMaterial({
+  color:0xffffff,size,transparent:true,opacity,
+  blending:THREE.AdditiveBlending,depthWrite:false
+ });
+ bgGroup.add(new THREE.Points(geo,mat));
 }
-{
- const count=150,pos=new Float32Array(count*3);
- for(let i=0;i<count;i++){pos[i*3]=(Math.random()-.5)*17;pos[i*3+1]=(Math.random()-.5)*12;pos[i*3+2]=(Math.random()-.5)*8;}
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
- bgGroup.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:.045,transparent:true,opacity:.3,blending:THREE.AdditiveBlending,depthWrite:false})));
-}
+makeDust(1900,.018,.58);
+makeDust(150,.045,.3);
 
-const photoMeshes=[];const raycaster=new THREE.Raycaster();const pointer=new THREE.Vector2();
-let entered=false,photoPhase='idle',phaseStart=0,photos=[];
-function addPhotoTexture(texture,src,index,total,width,height){
- // Larger cards preserve the original image ratio for clearer memories.
- const cardWidth=1.32,ratio=width/Math.max(1,height);
+/* 照片系统 */
+const photoMeshes=[];
+const raycaster=new THREE.Raycaster();
+const pointer=new THREE.Vector2();
+let entered=false;
+let photoPhase='idle';
+let phaseStart=0;
+let photos=[];
+let loadedPhotoPaths=new Set();
+
+function addPhotoTexture(texture,src,index,width,height){
+ const cardWidth=1.32;
+ const ratio=width/Math.max(1,height);
  const cardHeight=THREE.MathUtils.clamp(cardWidth/ratio,.92,1.82);
  const material=new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide});
  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(cardWidth,cardHeight),material);
  mesh.userData={src,index,cardWidth,cardHeight};
- const angle=Math.random()*Math.PI*2,r=4.2+Math.random()*2.2;
+ const angle=Math.random()*Math.PI*2;
+ const r=4.2+Math.random()*2.2;
  mesh.position.set(Math.cos(angle)*r,(Math.random()-.5)*7,(Math.random()-.5)*5);
  mesh.rotation.set((Math.random()-.5)*.8,(Math.random()-.5)*.8,(Math.random()-.5)*1.1);
- mesh.scale.setScalar(.001);photoGroup.add(mesh);photoMeshes.push(mesh);
+ mesh.scale.setScalar(.001);
+ photoGroup.add(mesh);
+ photoMeshes.push(mesh);
 }
-function makeTextureFromFile(file){
- return new Promise((resolve,reject)=>{
-  const url=URL.createObjectURL(file),img=new Image();
-  img.onload=()=>{const tex=new THREE.Texture(img);tex.colorSpace=THREE.SRGBColorSpace;tex.needsUpdate=true;resolve({tex,url,width:img.naturalWidth,height:img.naturalHeight});};
-  img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('无法读取图片：'+file.name));};
-  img.src=url;
- });
+
+function targetForPhoto(i,n){
+ const rings=Math.max(1,Math.ceil(n/12));
+ const perRing=Math.ceil(n/rings);
+ const ring=Math.floor(i/perRing);
+ const local=i%perRing;
+ const count=Math.min(perRing,n-ring*perRing);
+ const t=(local/Math.max(1,count))*Math.PI*2;
+ const scale=3.35-ring*.48;
+ const p=makeHeartPoint(t,scale);
+ p.z=(ring-(rings-1)/2)*.42;
+ const dx=48*Math.pow(Math.sin(t),2)*Math.cos(t);
+ const dy=(-13*Math.sin(t)+10*Math.sin(2*t)+6*Math.sin(3*t)+4*Math.sin(4*t))/16*scale;
+ return {p,rot:Math.atan2(dy,dx)+Math.PI/2};
 }
-async function loadPhotos(files){
- const selected=[...files].filter(f=>f.type.startsWith('image/'));if(!selected.length)return;
- try{
-  const loaded=await Promise.all(selected.map(makeTextureFromFile));
-  // Append new images. Existing photos are never removed on another upload.
-  const startIndex=photoMeshes.length;
-  loaded.forEach((item,i)=>{photos.push(item);addPhotoTexture(item.tex,item.url,startIndex+i,photos.length,item.width,item.height);});
-  if(entered)startPhotoSequence();
-  document.querySelector('#status').textContent='已加入 '+loaded.length+' 张新照片 · 总共 '+photoMeshes.length+' 张';
- }catch(err){alert(err.message||'图片读取失败');}
-}
+
 function startPhotoSequence(){
- if(!photoMeshes.length){document.querySelector('#status').textContent='先添加你们的照片，让回忆组成爱心 ♡';return;}
+ if(!photoMeshes.length)return;
  const now=performance.now()/1000;
  photoMeshes.forEach(m=>{
   m.userData.from=m.position.clone();
@@ -186,141 +263,356 @@ function startPhotoSequence(){
   m.userData.targetRotation=target.rot;
   m.userData.startScale=m.scale.x;
  });
- photoPhase='floatIn';phaseStart=now;
+ photoPhase='floatIn';
+ phaseStart=now;
  document.querySelector('#status').textContent='OUR MEMORIES, FLOATING TOGETHER';
 }
-document.querySelector('#photos').addEventListener('change',e=>{loadPhotos(e.target.files);e.target.value='';});
 
-function targetForPhoto(i,n){
- // Photos follow the outer heart contour in nested rings, keeping the glowing inner heart visible.
- const rings=Math.max(1,Math.ceil(n/12)),perRing=Math.ceil(n/rings);
- const ring=Math.floor(i/perRing),local=i%perRing;
- const count=Math.min(perRing,n-ring*perRing),t=(local/Math.max(1,count))*Math.PI*2;
- const scale=3.35-ring*.48;
- const p=makeHeartPoint(t,scale);
- p.z=(ring-(rings-1)/2)*.42;
- const dx=48*Math.pow(Math.sin(t),2)*Math.cos(t);
- const dy=(-13*Math.sin(t)+10*Math.sin(2*t)+6*Math.sin(3*t)+4*Math.sin(4*t))/16*scale;
- return {p,rot:Math.atan2(dy,dx)+Math.PI/2};
-}
 function animatePhotoPhase(now){
  if(!photoMeshes.length||photoPhase==='idle')return;
  const elapsed=now-phaseStart;
  if(photoPhase==='floatIn'){
   let allDone=true;
   photoMeshes.forEach((m,i)=>{
-   const delay=i*.045,k=THREE.MathUtils.clamp((elapsed-delay)/1.05,0,1),e=1-Math.pow(1-k,3);
-   const from=m.userData.from||m.position,target=m.userData.target||new THREE.Vector3();
-   m.position.lerpVectors(from,target,e);
+   const delay=i*.045;
+   const k=THREE.MathUtils.clamp((elapsed-delay)/1.05,0,1);
+   const e=1-Math.pow(1-k,3);
+   m.position.lerpVectors(m.userData.from,m.userData.target,e);
    m.rotation.z=THREE.MathUtils.lerp(m.rotation.z,m.userData.targetRotation||0,e);
    m.rotation.x=THREE.MathUtils.lerp(m.rotation.x,0,e);
    m.rotation.y=THREE.MathUtils.lerp(m.rotation.y,0,e);
    m.scale.setScalar(THREE.MathUtils.lerp(m.userData.startScale||.001,1,e));
    if(k<1)allDone=false;
   });
-  if(allDone){photoPhase='done';document.querySelector('#status').textContent='TWO HEARTS · ONE UNIVERSE';}
+  if(allDone){
+   photoPhase='done';
+   document.querySelector('#status').textContent='TWO HEARTS · ONE UNIVERSE';
+  }
  }else if(photoPhase==='done'){
   photoMeshes.forEach((m,i)=>{m.position.y+=Math.sin(now*.7+i)*.00012;});
  }
 }
-document.querySelector('#enter').addEventListener('click',()=>{
- entered=true;const intro=document.querySelector('#intro');intro.style.opacity='0';setTimeout(()=>intro.style.display='none',1250);
- if(photoMeshes.length)startPhotoSequence();else document.querySelector('#status').textContent='添加照片，让你们的回忆组成爱心 ♡';
-});
-document.querySelector('#music').addEventListener('change',e=>{
- const file=e.target.files[0];if(!file)return;
- const audio=document.querySelector('#audio');audio.src=URL.createObjectURL(file);audio.load();
- document.querySelector('#musicToggle').textContent='♫ 音乐：已添加';
-});
-document.querySelector('#musicToggle').addEventListener('click',async()=>{
- const audio=document.querySelector('#audio');if(!audio.src){document.querySelector('#music').click();return;}
- if(audio.paused){try{await audio.play();document.querySelector('#musicToggle').textContent='♫ 音乐：播放中';}catch(e){document.querySelector('#musicToggle').textContent='♫ 点击播放';}}
- else{audio.pause();document.querySelector('#musicToggle').textContent='♫ 音乐：暂停';}
-});
-document.querySelector('#reset').addEventListener('click',()=>{camera.position.set(0,0,15);controls.target.set(0,0,0);controls.update();});
-renderer.domElement.addEventListener('dblclick',e=>{
- pointer.x=(e.clientX/innerWidth)*2-1;pointer.y=-(e.clientY/innerHeight)*2+1;
- raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(photoMeshes);
- if(hits.length&&hits[0].object.userData.src){document.querySelector('#modalImage').src=hits[0].object.userData.src;document.querySelector('#photoModal').style.display='flex';}
-});
-document.querySelector('#closeModal').addEventListener('click',()=>document.querySelector('#photoModal').style.display='none');
-document.querySelector('#photoModal').addEventListener('click',e=>{if(e.target.id==='photoModal')e.currentTarget.style.display='none';});
 
-// Supabase cloud video: public viewing, authenticated upload only.
-let ownerSession=null,videoSoundEnabled=false,loadedVideoPath='';
+/* 云端照片：读取全部旧照片 */
+async function loadCloudPhotos(){
+ const {data,error}=await supabase.storage.from(BUCKET).list('photos',{
+  limit:1000,sortBy:{column:'created_at',order:'asc'}
+ });
+ if(error){console.warn('读取照片失败',error.message);return;}
+ for(const item of (data||[])){
+  if(!item.name||item.name.startsWith('.'))continue;
+  const path='photos/'+item.name;
+  if(loadedPhotoPaths.has(path))continue;
+  loadedPhotoPaths.add(path);
+  const {data:pub}=supabase.storage.from(BUCKET).getPublicUrl(path);
+  await new Promise(resolve=>{
+   new THREE.TextureLoader().load(pub.publicUrl,tex=>{
+    tex.colorSpace=THREE.SRGBColorSpace;
+    const im=tex.image;
+    photos.push({tex,url:pub.publicUrl});
+    addPhotoTexture(tex,pub.publicUrl,photoMeshes.length,
+     im.naturalWidth||im.width,im.naturalHeight||im.height);
+    resolve();
+   },undefined,err=>{
+    console.warn('照片载入失败',path,err);
+    resolve();
+   });
+  });
+ }
+ if(entered&&photoMeshes.length)startPhotoSequence();
+ if(photoMeshes.length){
+  document.querySelector('#status').textContent='云端回忆 · '+photoMeshes.length+' 张照片';
+ }
+}
+
+/* 上传照片：只追加，不覆盖 */
+async function uploadCloudPhotos(files){
+ if(!ownerSession){
+  document.querySelector('#authPanel').style.display='flex';
+  return;
+ }
+ const selected=[...files].filter(f=>f.type.startsWith('image/'));
+ if(!selected.length)return;
+ let success=0;
+ for(const file of selected){
+  const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+  const path='photos/'+Date.now()+'-'+crypto.randomUUID()+'-'+safe;
+  document.querySelector('#status').textContent='正在上传照片：'+file.name;
+  const {error}=await supabase.storage.from(BUCKET).upload(path,file,{
+   cacheControl:'3600',upsert:false,contentType:file.type
+  });
+  if(error){alert('照片上传失败：'+error.message);continue;}
+  success++;
+ }
+ await loadCloudPhotos();
+ document.querySelector('#status').textContent='已保存 '+success+' 张照片到云端 ♡';
+}
+
+document.querySelector('#photos').addEventListener('change',e=>{
+ uploadCloudPhotos(e.target.files);
+ e.target.value='';
+});
+
+/* 进入动画 */
+document.querySelector('#enter').addEventListener('click',()=>{
+ entered=true;
+ const intro=document.querySelector('#intro');
+ intro.style.opacity='0';
+ setTimeout(()=>intro.style.display='none',1250);
+ if(photoMeshes.length)startPhotoSequence();
+ else document.querySelector('#status').textContent='添加照片，让你们的回忆组成爱心 ♡';
+});
+
+/* 云端音乐 */
+async function loadCloudMusic(){
+ const {data,error}=await supabase.storage.from(BUCKET).list('music',{
+  limit:1000,sortBy:{column:'created_at',order:'desc'}
+ });
+ if(error){console.warn('读取音乐失败',error.message);return;}
+ const tracks=(data||[]).filter(x=>x.name&&!x.name.startsWith('.'));
+ if(!tracks.length)return;
+ const path='music/'+tracks[0].name;
+ const {data:pub}=supabase.storage.from(BUCKET).getPublicUrl(path);
+ const audio=document.querySelector('#audio');
+ if(audio.dataset.cloudPath===path)return;
+ audio.dataset.cloudPath=path;
+ audio.src=pub.publicUrl;
+ audio.load();
+ document.querySelector('#musicToggle').textContent='♫ 音乐：已添加';
+}
+
+async function uploadCloudMusic(file){
+ if(!ownerSession){
+  document.querySelector('#authPanel').style.display='flex';
+  return;
+ }
+ if(!file||!file.type.startsWith('audio/'))return;
+ const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+ const path='music/'+Date.now()+'-'+crypto.randomUUID()+'-'+safe;
+ document.querySelector('#status').textContent='正在上传音乐：'+file.name;
+ const {error}=await supabase.storage.from(BUCKET).upload(path,file,{
+  cacheControl:'3600',upsert:false,contentType:file.type
+ });
+ if(error){alert('音乐上传失败：'+error.message);return;}
+ await loadCloudMusic();
+ document.querySelector('#status').textContent='音乐已保存到云端 ♡';
+}
+
+document.querySelector('#music').addEventListener('change',e=>{
+ uploadCloudMusic(e.target.files[0]);
+ e.target.value='';
+});
+
+document.querySelector('#musicToggle').addEventListener('click',async()=>{
+ const audio=document.querySelector('#audio');
+ if(!audio.src){
+  if(!ownerSession){document.querySelector('#authPanel').style.display='flex';return;}
+  document.querySelector('#music').click();
+  return;
+ }
+ if(audio.paused){
+  try{
+   await audio.play();
+   document.querySelector('#musicToggle').textContent='♫ 音乐：播放中';
+  }catch(e){
+   document.querySelector('#musicToggle').textContent='♫ 点击播放';
+  }
+ }else{
+  audio.pause();
+  document.querySelector('#musicToggle').textContent='♫ 音乐：暂停';
+ }
+});
+
+/* 照片放大 */
+document.querySelector('#reset').addEventListener('click',()=>{
+ camera.position.set(0,0,15);
+ controls.target.set(0,0,0);
+ controls.update();
+});
+
+renderer.domElement.addEventListener('dblclick',e=>{
+ pointer.x=(e.clientX/innerWidth)*2-1;
+ pointer.y=-(e.clientY/innerHeight)*2+1;
+ raycaster.setFromCamera(pointer,camera);
+ const hits=raycaster.intersectObjects(photoMeshes);
+ if(hits.length&&hits[0].object.userData.src){
+  document.querySelector('#modalImage').src=hits[0].object.userData.src;
+  document.querySelector('#photoModal').style.display='flex';
+ }
+});
+document.querySelector('#closeModal').addEventListener('click',()=>{
+ document.querySelector('#photoModal').style.display='none';
+});
+document.querySelector('#photoModal').addEventListener('click',e=>{
+ if(e.target.id==='photoModal')e.currentTarget.style.display='none';
+});
+
+/* Supabase 登录 */
+let ownerSession=null;
+let videoSoundEnabled=false;
+let loadedVideoPath='';
+
 function setAuthUI(session){
  ownerSession=session;
- document.querySelector('#ownerLoginButton').textContent=session?'退出上传账号':'登录上传';
+ document.querySelector('#ownerLoginButton').textContent=
+  session?'退出上传账号':'登录上传';
 }
+
 async function loadCloudVideo(){
- const {data,error}=await supabase.storage.from('heart-media').list('',{limit:100,sortBy:{column:'created_at',order:'desc'}});
- if(error){console.warn('读取云端视频失败：',error.message);return;}
- const videos=(data||[]).filter(x=>x.name&&!x.name.startsWith('.')&&/\.(mp4|webm|mov)$/i.test(x.name));
- if(!videos.length){document.querySelector('#status').textContent='添加照片与视频，让回忆组成爱心 ♡';return;}
- const latest=videos[0];if(latest.name===loadedVideoPath)return;
+ const {data,error}=await supabase.storage.from(BUCKET).list('',{
+  limit:100,sortBy:{column:'created_at',order:'desc'}
+ });
+ if(error){console.warn('读取视频失败',error.message);return;}
+ const videos=(data||[]).filter(x=>
+  x.name&&!x.name.startsWith('.')&&/\.(mp4|webm|mov)$/i.test(x.name)
+ );
+ if(!videos.length)return;
+ const latest=videos[0];
+ if(latest.name===loadedVideoPath)return;
  loadedVideoPath=latest.name;
- const {data:publicData}=supabase.storage.from('heart-media').getPublicUrl(latest.name);
- cloudVideo.src=publicData.publicUrl;cloudVideo.muted=!videoSoundEnabled;cloudVideo.load();
- cloudVideo.play().catch(()=>{cloudVideo.muted=true;videoSoundEnabled=false;document.querySelector('#videoSoundButton').textContent='视频声音：点击开启';});
+ const {data:pub}=supabase.storage.from(BUCKET).getPublicUrl(latest.name);
+ cloudVideo.src=pub.publicUrl;
+ cloudVideo.muted=!videoSoundEnabled;
+ cloudVideo.load();
+ cloudVideo.play().catch(()=>{
+  cloudVideo.muted=true;
+  videoSoundEnabled=false;
+  document.querySelector('#videoSoundButton').textContent='视频声音：点击开启';
+ });
 }
+
 async function uploadCloudVideos(files){
- if(!ownerSession){document.querySelector('#authPanel').style.display='flex';return;}
- const selected=[...files].filter(f=>['video/mp4','video/webm','video/quicktime'].includes(f.type));
- if(!selected.length){alert('请选择 MP4、WEBM 或 MOV 视频。');return;}
+ if(!ownerSession){
+  document.querySelector('#authPanel').style.display='flex';
+  return;
+ }
+ const selected=[...files].filter(f=>
+  ['video/mp4','video/webm','video/quicktime'].includes(f.type)
+ );
+ if(!selected.length){
+  alert('请选择 MP4、WEBM 或 MOV 视频。');
+  return;
+ }
  for(const file of selected){
-  if(file.size>100*1024*1024){alert(file.name+' 超过 100MB，请压缩后再上传。');continue;}
-  const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
-  const path=Date.now()+'-'+crypto.randomUUID()+'-'+safeName;
+  if(file.size>100*1024*1024){
+   alert(file.name+' 超过 100MB，请压缩后再上传。');
+   continue;
+  }
+  const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+  const path='videos/'+Date.now()+'-'+crypto.randomUUID()+'-'+safe;
   document.querySelector('#status').textContent='正在上传：'+file.name;
-  const {error}=await supabase.storage.from('heart-media').upload(path,file,{cacheControl:'3600',upsert:false,contentType:file.type});
+  const {error}=await supabase.storage.from(BUCKET).upload(path,file,{
+   cacheControl:'3600',upsert:false,contentType:file.type
+  });
   if(error)alert('上传失败：'+error.message);
  }
- await loadCloudVideo();document.querySelector('#status').textContent='视频已保存到云端 ♡';
+ await loadCloudVideo();
+ document.querySelector('#status').textContent='视频已保存到云端 ♡';
 }
+
 document.querySelector('#videoUploadButton').addEventListener('click',()=>{
- if(!ownerSession){document.querySelector('#authPanel').style.display='flex';return;}
+ if(!ownerSession){
+  document.querySelector('#authPanel').style.display='flex';
+  return;
+ }
  document.querySelector('#videoFiles').click();
 });
-document.querySelector('#videoFiles').addEventListener('change',e=>uploadCloudVideos(e.target.files));
-document.querySelector('#ownerLoginButton').addEventListener('click',async()=>{
- if(ownerSession){await supabase.auth.signOut();setAuthUI(null);}
- else document.querySelector('#authPanel').style.display='flex';
+document.querySelector('#videoFiles').addEventListener('change',e=>{
+ uploadCloudVideos(e.target.files);
+ e.target.value='';
 });
-document.querySelector('#closeAuth').addEventListener('click',()=>document.querySelector('#authPanel').style.display='none');
+
+document.querySelector('#ownerLoginButton').addEventListener('click',async()=>{
+ if(ownerSession){
+  await supabase.auth.signOut();
+  setAuthUI(null);
+ }else{
+  document.querySelector('#authPanel').style.display='flex';
+ }
+});
+
+document.querySelector('#closeAuth').addEventListener('click',()=>{
+ document.querySelector('#authPanel').style.display='none';
+});
+
 document.querySelector('#authForm').addEventListener('submit',async e=>{
- e.preventDefault();const msg=document.querySelector('#authMessage');msg.textContent='正在登录…';
+ e.preventDefault();
+ const msg=document.querySelector('#authMessage');
+ msg.textContent='正在登录…';
  const {data,error}=await supabase.auth.signInWithPassword({
   email:document.querySelector('#ownerEmail').value.trim(),
   password:document.querySelector('#ownerPassword').value
  });
- if(error){msg.textContent='登录失败：'+error.message;return;}
- setAuthUI(data.session);msg.textContent='登录成功。';document.querySelector('#authPanel').style.display='none';
+ if(error){
+  msg.textContent='登录失败：'+error.message;
+  return;
+ }
+ setAuthUI(data.session);
+ msg.textContent='登录成功。';
+ document.querySelector('#authPanel').style.display='none';
  document.querySelector('#ownerPassword').value='';
+ await Promise.all([loadCloudPhotos(),loadCloudMusic()]);
 });
-document.querySelector('#videoSoundButton').addEventListener('click',async()=>{
- if(!cloudVideo.src){document.querySelector('#status').textContent='目前还没有云端视频';return;}
- videoSoundEnabled=!videoSoundEnabled;cloudVideo.muted=!videoSoundEnabled;
- if(videoSoundEnabled){
-  try{await cloudVideo.play();document.querySelector('#videoSoundButton').textContent='视频声音：开';}
-  catch(e){videoSoundEnabled=false;cloudVideo.muted=true;document.querySelector('#videoSoundButton').textContent='视频声音：关';}
- }else document.querySelector('#videoSoundButton').textContent='视频声音：关';
-});
-supabase.auth.getSession().then(({data})=>setAuthUI(data.session));
-supabase.auth.onAuthStateChange((_event,session)=>setAuthUI(session));
-loadCloudVideo();
 
+document.querySelector('#videoSoundButton').addEventListener('click',async()=>{
+ if(!cloudVideo.src){
+  document.querySelector('#status').textContent='目前还没有云端视频';
+  return;
+ }
+ videoSoundEnabled=!videoSoundEnabled;
+ cloudVideo.muted=!videoSoundEnabled;
+ if(videoSoundEnabled){
+  try{
+   await cloudVideo.play();
+   document.querySelector('#videoSoundButton').textContent='视频声音：开';
+  }catch(e){
+   videoSoundEnabled=false;
+   cloudVideo.muted=true;
+   document.querySelector('#videoSoundButton').textContent='视频声音：关';
+  }
+ }else{
+  document.querySelector('#videoSoundButton').textContent='视频声音：关';
+ }
+});
+
+/* 页面启动：所有设备读取同一份云端媒体 */
+supabase.auth.getSession().then(({data})=>{
+ setAuthUI(data.session);
+});
+supabase.auth.onAuthStateChange((_event,session)=>{
+ setAuthUI(session);
+});
+loadCloudVideo();
+loadCloudPhotos();
+loadCloudMusic();
+
+/* 动画 */
 const clock=new THREE.Clock();
 function tick(){
- requestAnimationFrame(tick);const t=clock.getElapsedTime(),pulse=1+Math.sin(t*3.2)*.045;
- heartA.scale.setScalar(pulse);heartB.scale.setScalar(1+Math.sin(t*3.2+.12)*.045);
- heartA.rotation.y=Math.sin(t*.35)*.08;heartB.rotation.y=-Math.sin(t*.35)*.08;
- heartA.material.opacity=.7+Math.sin(t*2.4)*.12;heartB.material.opacity=.7+Math.sin(t*2.4+.7)*.12;
- bgGroup.rotation.y=Math.sin(t*.045)*.035;bgGroup.rotation.x=Math.sin(t*.035)*.02;
- videoMesh.rotation.y=Math.sin(t*.35)*.045;videoMesh.position.y=-.12+Math.sin(t*1.1)*.025;
- animatePhotoPhase(t);controls.update();renderer.render(scene,camera);
+ requestAnimationFrame(tick);
+ const t=clock.getElapsedTime();
+ const pulse=1+Math.sin(t*3.2)*.045;
+ heartA.scale.setScalar(pulse);
+ heartB.scale.setScalar(1+Math.sin(t*3.2+.12)*.045);
+ heartA.rotation.y=Math.sin(t*.35)*.08;
+ heartB.rotation.y=-Math.sin(t*.35)*.08;
+ heartA.material.opacity=.7+Math.sin(t*2.4)*.12;
+ heartB.material.opacity=.7+Math.sin(t*2.4+.7)*.12;
+ bgGroup.rotation.y=Math.sin(t*.045)*.035;
+ bgGroup.rotation.x=Math.sin(t*.035)*.02;
+ videoMesh.rotation.y=Math.sin(t*.35)*.045;
+ videoMesh.position.y=-.12+Math.sin(t*1.1)*.025;
+ animatePhotoPhase(t);
+ controls.update();
+ renderer.render(scene,camera);
 }
 tick();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+
+addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
 </script>
 </body>
 </html>
