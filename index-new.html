@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#000">
+<title>Two Hearts, One Universe</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font-family:"KaiTi","STKaiti","Noto Serif CJK SC",serif}
+#scene{position:fixed;inset:0}
+canvas{display:block;width:100%;height:100%}
+#intro{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:#000;transition:opacity 1.5s}
+.intro-inner{text-align:center;padding:25px}
+.intro-inner h1{font-size:clamp(27px,6vw,48px);font-weight:400;letter-spacing:.13em;margin:0 0 15px;color:#eee8f4}
+.intro-inner p{font-size:12px;letter-spacing:.28em;color:#aaa2b2;margin:0 0 38px}
+#enter{border:1px solid #888;background:transparent;color:#eee;padding:14px 32px;border-radius:99px;letter-spacing:.18em;font:inherit;font-size:12px;transition:all .4s}
+#enter:active{background:#ffffff18}
+#enter:disabled{opacity:.3}
+#uploadbar,#tools,#videoTools,#status,#hint,#mediaModal button,#authPanel{display:none!important}
+#topline{position:fixed;top:22px;left:0;right:0;text-align:center;pointer-events:none;z-index:2;opacity:.7}
+#topline strong{font-weight:400;letter-spacing:.25em;font-size:12px}
+#ending{position:fixed;left:0;right:0;bottom:10%;text-align:center;z-index:3;opacity:0;pointer-events:none;transition:opacity 2s;letter-spacing:.2em;color:#ddd;font-size:13px}
+#mediaModal{position:fixed;inset:0;z-index:8;background:#000f;display:none;align-items:center;justify-content:center;padding:22px}
+#mediaModal img,#mediaModal video{max-width:92vw;max-height:84vh;width:auto;height:auto;object-fit:contain}
+@media(max-width:600px){#topline{top:18px}}
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div id="topline"><strong>TWO HEARTS · ONE UNIVERSE</strong></div>
+<div id="intro"><div class="intro-inner">
+<h1>8 Years Together</h1><p>TWO HEARTS · ONE STORY</p>
+<button id="enter" disabled>TAP TO ENTER ♡</button>
+</div></div>
+<div id="ending">TWO HEARTS · ONE UNIVERSE</div>
+<div id="mediaModal">
+<img id="modalImage" alt="回忆照片" style="display:none">
+<video id="modalVideo" controls playsinline style="display:none"></video>
+</div>
+<audio id="audio" loop preload="auto"></audio>
+<video id="musicVideo" playsinline loop preload="auto" style="display:none"></video>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+/* 保留你原本 Supabase 项目设置；如果你更换过 key，请填回自己的 publishable key */
+const SUPABASE_URL='https://dsjzhgofwaxkzzkpbgad.supabase.co';
+const SUPABASE_KEY='PASTE_YOUR_EXISTING_SUPABASE_PUBLISHABLE_KEY_HERE';
+const BUCKET='heart-media';
+const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+
+/* THREE.JS SCENE */
+const mount=$('scene');
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x000000);
+const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,300);
+camera.position.set(0,0,15);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+mount.appendChild(renderer.domElement);
+
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;
+controls.dampingFactor=.055;
+controls.minDistance=5;
+controls.maxDistance=120;
+controls.enablePan=false;
+controls.autoRotate=true;
+controls.autoRotateSpeed=.22;
+
+scene.add(new THREE.AmbientLight(0xffffff,.85));
+const light=new THREE.PointLight(0xffffff,1.4,40);
+light.position.set(3,5,8);
+scene.add(light);
+
+const world=new THREE.Group(); scene.add(world);
+const photoGroup=new THREE.Group(); world.add(photoGroup);
+const heartGroup=new THREE.Group(); world.add(heartGroup);
+const bgGroup=new THREE.Group(); scene.add(bgGroup);
+
+/* PARTICLE HEARTS */
+function makeHeartPoint(t,scale=1){
+ const x=16*Math.pow(Math.sin(t),3);
+ const y=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t);
+ return new THREE.Vector3(x/16*scale,y/16*scale,0);
+}
+function makeParticleHeart(color,offset,scale,phase){
+ const count=1800,positions=new Float32Array(count*3);
+ for(let i=0;i<count;i++){
+  const p=makeHeartPoint(Math.random()*Math.PI*2,scale);
+  const fill=Math.sqrt(Math.random());
+  positions[i*3]=p.x*fill+offset.x+(Math.random()-.5)*.12;
+  positions[i*3+1]=p.y*fill+offset.y+(Math.random()-.5)*.12;
+  positions[i*3+2]=(Math.random()-.5)*.48+offset.z;
+ }
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.BufferAttribute(positions,3));
+ const mat=new THREE.PointsMaterial({color,size:.033,transparent:true,opacity:.82,blending:THREE.AdditiveBlending,depthWrite:false});
+ const points=new THREE.Points(geo,mat);
+ points.userData.phase=phase;
+ heartGroup.add(points);
+ return points;
+}
+const heartA=makeParticleHeart(0xc7a6d9,new THREE.Vector3(-.24,0,0),1.9,0);
+const heartB=makeParticleHeart(0x9294c9,new THREE.Vector3(.24,0,.14),1.9,Math.PI);
+
+/* FLOATING BACKGROUND PARTICLES */
+function makeDust(count,size,opacity){
+ const pos=new Float32Array(count*3);
+ for(let i=0;i<count;i++){
+  pos[i*3]=(Math.random()-.5)*26;
+  pos[i*3+1]=(Math.random()-.5)*18;
+  pos[i*3+2]=(Math.random()-.5)*15-2;
+ }
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+ const mat=new THREE.PointsMaterial({color:0xffffff,size,transparent:true,opacity,blending:THREE.AdditiveBlending,depthWrite:false});
+ bgGroup.add(new THREE.Points(geo,mat));
+}
+makeDust(2200,.018,.58);
+makeDust(180,.045,.3);
+
+/* MEDIA + SEQUENCE SETTINGS */
+const mediaMeshes=[];
+const loadedPaths=new Set();
+let layoutScale=3.5;
+let entered=false;
+let photoPhase='idle';
+let phaseStart=0;
+let mediaLoaded=false;
+let musicLoaded=false;
+let activeSpotlight=-1;
+let wallReady=false;
+
+/* 每个媒体约 2 秒；32 个媒体约 64 秒，不等待视频播放结束 */
+const CENTER_FADE_IN=.55;
+const CENTER_HOLD=.45;
+const CENTER_FADE_OUT=.40;
+const HEART_FADE_IN=.60;
+const PHOTO_CYCLE=CENTER_FADE_IN+CENTER_HOLD+CENTER_FADE_OUT+HEART_FADE_IN;
+const CENTER_SCALE=1.85;
+const HEART_CARD_SIZE=.58;
+
+const raycaster=new THREE.Raycaster();
+const pointer=new THREE.Vector2();
+
+/* HEART-SHAPED PHOTO POSITIONS */
+function pointInHeart(x,y){
+ const q=x*x+y*y-1;
+ return q*q*q-x*x*y*y*y<=0;
+}
+function generateHeartSlots(count){
+ const gapX=2.2,gapY=2.7;
+ let scale=3.5,slots=[];
+ while(scale<=100){
+  slots=[];
+  const stepX=gapX/scale,stepY=gapY/scale;
+  for(let y=1.08;y>=-1.28;y-=stepY){
+   for(let x=-1.22;x<=1.22;x+=stepX){
+    if(pointInHeart(x,y))slots.push({x:x*scale,y:y*scale});
+   }
+  }
+  if(slots.length>=count)break;
+  scale+=.2;
+ }
+ layoutScale=scale;
+ slots.sort((a,b)=>Math.abs(a.y-b.y)>.001?b.y-a.y:a.x-b.x);
+ if(slots.length>count&&count>1){
+  const all=slots;
+  slots=Array.from({length:count},(_,i)=>all[Math.round(i*(all.length-1)/(count-1))]);
+ }
+ return slots.slice(0,count);
+}
+
+/* CREATE A SMALL HEART TILE; CENTER SPOTLIGHT ENLARGES IT */
+function createMediaCard(item){
+ const ratio=item.width/Math.max(1,item.height);
+ let width=HEART_CARD_SIZE,height=width/ratio;
+ if(height>HEART_CARD_SIZE){height=HEART_CARD_SIZE;width=height*ratio;}
+ const geometry=new THREE.PlaneGeometry(width,height);
+ const material=new THREE.MeshBasicMaterial({
+  map:item.texture,side:THREE.DoubleSide,transparent:true,
+  opacity:0,depthWrite:false
+ });
+ const mesh=new THREE.Mesh(geometry,material);
+ mesh.userData={
+  src:item.url,kind:item.kind,video:item.videoElement||null,
+  target:null,baseWidth:width,baseHeight:height
+ };
+ mesh.visible=false;
+ mesh.scale.setScalar(1);
+ photoGroup.add(mesh);
+ mediaMeshes.push(mesh);
+ return mesh;
+}
+
+/* ASSIGN FINAL HEART POSITIONS; KEEP ALL FUTURE PHOTOS HIDDEN */
+function arrangeMedia(){
+ if(!mediaMeshes.length)return;
+ const slots=generateHeartSlots(mediaMeshes.length);
+ const distance=Math.max(15,layoutScale*3.1);
+ camera.position.set(0,0,distance);
+ controls.target.set(0,0,0);
+ controls.autoRotate=false;
+ controls.enabled=false;
+ controls.update();
+
+ mediaMeshes.forEach((mesh,i)=>{
+  const s=slots[i];
+  const nx=s.x/layoutScale,ny=s.y/layoutScale;
+  const depth=.55-.42*(nx*nx+ny*ny);
+  mesh.userData.target=new THREE.Vector3(s.x,s.y,depth+(i%3)*.012);
+  mesh.position.copy(mesh.userData.target);
+  mesh.scale.setScalar(1);
+  mesh.material.opacity=0;
+  mesh.visible=false;
+ });
+ activeSpotlight=-1;
+ photoPhase='spotlight';
+ phaseStart=performance.now()/1000;
+}
+
+/* LOAD PHOTO */
+async function loadOnePhoto(path,url){
+ if(loadedPaths.has(path))return;
+ loadedPaths.add(path);
+ return new Promise(resolve=>{
+  new THREE.TextureLoader().load(url,texture=>{
+   texture.colorSpace=THREE.SRGBColorSpace;
+   const image=texture.image;
+   createMediaCard({texture,url,kind:'image',width:image.naturalWidth||image.width,height:image.naturalHeight||image.height});
+   resolve();
+  },undefined,error=>{console.warn('Photo error:',error);resolve();});
+ });
+}
+
+/* LOAD VIDEO: videos keep playing muted independently during the sequence */
+async function loadOneVideo(path,url){
+ if(loadedPaths.has(path))return;
+ loadedPaths.add(path);
+ return new Promise(resolve=>{
+  const video=document.createElement('video');
+  video.src=url;
+  video.crossOrigin='anonymous';
+  video.loop=true;
+  video.muted=true;
+  video.playsInline=true;
+  video.preload='auto';
+  video.addEventListener('loadedmetadata',()=>{
+   const texture=new THREE.VideoTexture(video);
+   texture.colorSpace=THREE.SRGBColorSpace;
+   createMediaCard({texture,url,kind:'video',videoElement:video,width:video.videoWidth||16,height:video.videoHeight||9});
+   video.play().catch(()=>{});
+   resolve();
+  },{once:true});
+  video.addEventListener('error',resolve,{once:true});
+  video.load();
+ });
+}
+
+/* LOAD ALL CLOUD MEDIA IN CHRONOLOGICAL ORDER */
+async function loadAllMedia(){
+ const [photos,videos]=await Promise.all([
+  supabase.storage.from(BUCKET).list('photos',{limit:1000,sortBy:{column:'created_at',order:'asc'}}),
+  supabase.storage.from(BUCKET).list('videos',{limit:1000,sortBy:{column:'created_at',order:'asc'}})
+ ]);
+ if(photos.error)console.warn(photos.error);
+ if(videos.error)console.warn(videos.error);
+ const items=[];
+ (photos.data||[]).forEach(item=>{
+  if(item.name&&!item.name.startsWith('.'))items.push({path:'photos/'+item.name,type:'image',created:item.created_at||''});
+ });
+ (videos.data||[]).forEach(item=>{
+  if(item.name&&!item.name.startsWith('.')&&/\.(mp4|webm|mov)$/i.test(item.name))
+   items.push({path:'videos/'+item.name,type:'video',created:item.created_at||''});
+ });
+ items.sort((a,b)=>String(a.created).localeCompare(String(b.created)));
+ for(const item of items){
+  const {data}=supabase.storage.from(BUCKET).getPublicUrl(item.path);
+  if(item.type==='image')await loadOnePhoto(item.path,data.publicUrl);
+  else await loadOneVideo(item.path,data.publicUrl);
+ }
+ mediaLoaded=true;
+ checkReady();
+}
+
+/* LOAD LATEST BACKGROUND MUSIC */
+async function loadCloudMusic(){
+ const {data,error}=await supabase.storage.from(BUCKET).list('music',{limit:1000,sortBy:{column:'created_at',order:'desc'}});
+ if(error){console.warn('Music loading error:',error);musicLoaded=true;checkReady();return;}
+ const tracks=(data||[]).filter(x=>x.name&&!x.name.startsWith('.'));
+ if(!tracks.length){musicLoaded=true;checkReady();return;}
+ const latest=tracks[0],path='music/'+latest.name;
+ const {data:pub}=supabase.storage.from(BUCKET).getPublicUrl(path);
+ const ext=latest.name.split('.').pop().toLowerCase();
+ if(['mp4','mov','webm'].includes(ext)){
+  $('musicVideo').src=pub.publicUrl;$('musicVideo').load();
+ }else{
+  $('audio').src=pub.publicUrl;$('audio').load();
+ }
+ musicLoaded=true;
+ checkReady();
+}
+function checkReady(){
+ if(!mediaLoaded||!musicLoaded)return;
+ $('enter').disabled=false;
+ $('enter').textContent='TAP TO ENTER ♡';
+}
+
+/* ENTER: MUSIC STARTS FROM THE USER'S TAP */
+$('enter').addEventListener('click',async()=>{
+ if(entered)return;
+ entered=true;
+ const button=$('enter');button.disabled=true;
+ const musicVideo=$('musicVideo'),audio=$('audio');
+ const active=musicVideo.src?musicVideo:audio;
+ if(active.src){
+  active.volume=.75;active.muted=false;
+  try{await active.play();}catch(error){console.warn('Music playback blocked:',error);}
+ }
+ $('intro').style.opacity='0';
+ setTimeout(()=>{$('intro').style.display='none';},1500);
+ if(mediaMeshes.length)arrangeMedia();
+ else $('ending').style.opacity='1';
+});
+
+/* SEQUENTIAL SPOTLIGHT:
+   1) one item fades in at center and enlarges
+   2) holds briefly
+   3) fades out
+   4) appears at its permanent heart position
+   Previous items stay visible; future items remain hidden. */
+function smoothEase(x){return x*x*(3-2*x);}
+function animatePhotoPhase(now){
+ if(photoPhase!=='spotlight'||!mediaMeshes.length)return;
+ const elapsed=Math.max(0,now-phaseStart);
+ const index=Math.floor(elapsed/PHOTO_CYCLE);
+ const local=elapsed-index*PHOTO_CYCLE;
+
+ if(index>=mediaMeshes.length){
+  photoPhase='done';
+  $('ending').style.opacity='1';
+  return;
+ }
+
+ if(activeSpotlight!==index){
+  activeSpotlight=index;
+  const mesh=mediaMeshes[index];
+  mesh.visible=true;
+  mesh.position.set(0,0,3.2);
+  mesh.scale.setScalar(CENTER_SCALE);
+  mesh.material.opacity=0;
+ }
+
+ const mesh=mediaMeshes[index];
+ const fadeInEnd=CENTER_FADE_IN;
+ const holdEnd=fadeInEnd+CENTER_HOLD;
+ const fadeOutEnd=holdEnd+CENTER_FADE_OUT;
+
+ if(local<fadeInEnd){
+  const p=smoothEase(local/CENTER_FADE_IN);
+  mesh.material.opacity=p;
+  mesh.position.set(0,0,3.2);
+  mesh.scale.setScalar(CENTER_SCALE);
+ }else if(local<holdEnd){
+  mesh.material.opacity=1;
+  mesh.position.set(0,0,3.2);
+  mesh.scale.setScalar(CENTER_SCALE);
+ }else if(local<fadeOutEnd){
+  const p=1-smoothEase((local-holdEnd)/CENTER_FADE_OUT);
+  mesh.material.opacity=p;
+  mesh.position.set(0,0,3.2);
+  mesh.scale.setScalar(CENTER_SCALE);
+ }else{
+  const p=smoothEase((local-fadeOutEnd)/HEART_FADE_IN);
+  mesh.position.copy(mesh.userData.target);
+  mesh.scale.setScalar(1);
+  mesh.material.opacity=p;
+  if(local>=PHOTO_CYCLE){
+   mesh.material.opacity=1;
+   mesh.position.copy(mesh.userData.target);
+   mesh.scale.setScalar(1);
+  }
+ }
+}
+
+/* TAP A VISIBLE PHOTO TO OPEN IT */
+let pointerStart=null;
+renderer.domElement.addEventListener('pointerdown',e=>{pointerStart={x:e.clientX,y:e.clientY};});
+renderer.domElement.addEventListener('pointerup',e=>{
+ if(!pointerStart||!entered)return;
+ const moved=Math.hypot(e.clientX-pointerStart.x,e.clientY-pointerStart.y);
+ pointerStart=null;
+ if(moved>8)return;
+ pointer.x=e.clientX/innerWidth*2-1;
+ pointer.y=-(e.clientY/innerHeight)*2+1;
+ raycaster.setFromCamera(pointer,camera);
+ const visibleMeshes=mediaMeshes.filter(m=>m.visible&&m.material.opacity>.85);
+ const hits=raycaster.intersectObjects(visibleMeshes,false);
+ if(!hits.length)return;
+ const item=hits[0].object.userData;
+ if(item.kind==='image'){
+  $('modalVideo').pause();$('modalVideo').style.display='none';
+  $('modalImage').style.display='block';$('modalImage').src=item.src;
+ }else{
+  $('modalImage').style.display='none';
+  const video=$('modalVideo');
+  video.style.display='block';video.src=item.src;video.muted=false;video.currentTime=0;
+  video.play().catch(()=>{});
+ }
+ $('mediaModal').style.display='flex';
+});
+$('mediaModal').addEventListener('click',e=>{
+ if(e.target.id==='mediaModal'){
+  $('mediaModal').style.display='none';
+  const video=$('modalVideo');video.pause();video.removeAttribute('src');
+  $('modalImage').removeAttribute('src');
+ }
+});
+
+/* RENDER LOOP */
+const clock=new THREE.Clock();
+function tick(){
+ requestAnimationFrame(tick);
+ const t=clock.getElapsedTime();
+ heartA.scale.setScalar(1+Math.sin(t*3.2)*.045);
+ heartB.scale.setScalar(1+Math.sin(t*3.2+.12)*.045);
+ heartA.rotation.y=Math.sin(t*.35)*.08;
+ heartB.rotation.y=-Math.sin(t*.35)*.08;
+ heartA.material.opacity=.7+Math.sin(t*2.4)*.12;
+ heartB.material.opacity=.7+Math.sin(t*2.4+.7)*.12;
+ bgGroup.rotation.y=Math.sin(t*.045)*.035;
+ bgGroup.rotation.x=Math.sin(t*.035)*.02;
+ animatePhotoPhase(t);
+ controls.update();
+ renderer.render(scene,camera);
+}
+tick();
+
+addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+
+/* INITIAL LOAD */
+await Promise.all([loadAllMedia(),loadCloudMusic()]);
+</script>
+</body>
+</html>
