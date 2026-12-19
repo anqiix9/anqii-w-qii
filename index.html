@@ -38,8 +38,7 @@ canvas{display:block;width:100%;height:100%}
  color:#eee;padding:14px 32px;
  border-radius:99px;letter-spacing:.18em;
  font:inherit;font-size:12px;
- transition:all .4s;
- cursor:pointer;
+ transition:all .4s;cursor:pointer;
 }
 #enter:active{background:#ffffff18}
 #enter:disabled{opacity:.3}
@@ -66,10 +65,11 @@ canvas{display:block;width:100%;height:100%}
  text-align:center;z-index:3;
  opacity:0;pointer-events:none;
  transition:opacity 2s;
- letter-spacing:.2em;
- color:#ddd;font-size:13px;
+ letter-spacing:.2em;color:#ddd;
+ font-size:13px;
 }
 
+/* MEDIA MODAL */
 #mediaModal{
  position:fixed;inset:0;z-index:30;
  background:#000f;display:none;
@@ -81,13 +81,12 @@ canvas{display:block;width:100%;height:100%}
  width:auto;height:auto;object-fit:contain;
 }
 
-/* FINAL PHOTO WALL */
+/* PHOTO WALL */
 #photoWall{
  position:fixed;inset:0;z-index:20;
  display:none;opacity:0;
  overflow-y:auto;overflow-x:hidden;
- background:#000;
- padding:65px 12px 40px;
+ background:#000;padding:65px 12px 40px;
  transition:opacity 2s;
  -webkit-overflow-scrolling:touch;
  overscroll-behavior:contain;
@@ -116,13 +115,12 @@ canvas{display:block;width:100%;height:100%}
 #photoWall .wall-item img,
 #photoWall .wall-item video{
  display:block;width:100%;height:auto;
- max-height:420px;
- object-fit:contain;background:#080808;
+ max-height:420px;object-fit:contain;
+ background:#080808;
 }
 #photoWall .wall-end{
  text-align:center;padding:45px 0 25px;
- font-size:11px;letter-spacing:.3em;
- color:#aaa;
+ font-size:11px;letter-spacing:.3em;color:#aaa;
 }
 @media(min-width:700px){
  #photoWall .wall-grid{
@@ -155,7 +153,6 @@ canvas{display:block;width:100%;height:100%}
 
 <div id="ending">TWO HEARTS · ONE UNIVERSE</div>
 
-<!-- FINAL PHOTO WALL -->
 <div id="photoWall">
  <h2 class="wall-title">TWO HEARTS · ONE UNIVERSE</h2>
  <div class="wall-subtitle">EVERY MEMORY MATTERS ♡</div>
@@ -193,7 +190,6 @@ const SUPABASE_KEY='sb_publishable_SUOuIltCbcICrQlinIyNlg_K26pYN_S';
 const BUCKET='heart-media';
 
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
-
 const $=id=>document.getElementById(id);
 
 /* THREE JS */
@@ -247,15 +243,11 @@ scene.add(bgGroup);
 function makeHeartPoint(t,scale=1){
  const x=16*Math.pow(Math.sin(t),3);
  const y=
- 13*Math.cos(t)
- -5*Math.cos(2*t)
- -2*Math.cos(3*t)
- -Math.cos(4*t);
+ 13*Math.cos(t)-5*Math.cos(2*t)
+ -2*Math.cos(3*t)-Math.cos(4*t);
 
  return new THREE.Vector3(
-  x/16*scale,
-  y/16*scale,
-  0
+  x/16*scale,y/16*scale,0
  );
 }
 
@@ -280,21 +272,18 @@ function makeParticleHeart(color,offset,scale,phase){
 
  const geo=new THREE.BufferGeometry();
  geo.setAttribute(
-  'position',
-  new THREE.BufferAttribute(positions,3)
+  'position',new THREE.BufferAttribute(positions,3)
  );
 
  const mat=new THREE.PointsMaterial({
   color,size:.033,transparent:true,
-  opacity:.82,
-  blending:THREE.AdditiveBlending,
+  opacity:.82,blending:THREE.AdditiveBlending,
   depthWrite:false
  });
 
  const points=new THREE.Points(geo,mat);
  points.userData.phase=phase;
  heartGroup.add(points);
-
  return points;
 }
 
@@ -319,15 +308,12 @@ function makeDust(count,size,opacity){
 
  const geo=new THREE.BufferGeometry();
  geo.setAttribute(
-  'position',
-  new THREE.BufferAttribute(pos,3)
+  'position',new THREE.BufferAttribute(pos,3)
  );
 
  const mat=new THREE.PointsMaterial({
-  color:0xffffff,size,
-  transparent:true,opacity,
-  blending:THREE.AdditiveBlending,
-  depthWrite:false
+  color:0xffffff,size,transparent:true,opacity,
+  blending:THREE.AdditiveBlending,depthWrite:false
  });
 
  bgGroup.add(new THREE.Points(geo,mat));
@@ -336,7 +322,7 @@ function makeDust(count,size,opacity){
 makeDust(2200,.018,.58);
 makeDust(180,.045,.3);
 
-/* PHOTO COLLECTION */
+/* MEDIA COLLECTION */
 
 const mediaMeshes=[];
 const loadedPaths=new Set();
@@ -347,22 +333,17 @@ let photoPhase='idle';
 let phaseStart=0;
 let mediaLoaded=false;
 let musicLoaded=false;
-let animationFinished=false;
 let wallCreated=false;
 
 const raycaster=new THREE.Raycaster();
 const pointer=new THREE.Vector2();
 
-/* CINEMATIC TIMING */
-
 const MOVE_TIME=3;
 const HOLD_TIME=3;
 const RETURN_TIME=3;
+const PHOTO_CYCLE=9;
 
-const PHOTO_CYCLE=
- MOVE_TIME+HOLD_TIME+RETURN_TIME;
-
-/* SOLID HEART LAYOUT */
+/* HEART LAYOUT */
 
 function pointInHeart(x,y){
  const q=x*x+y*y-1;
@@ -372,7 +353,6 @@ function pointInHeart(x,y){
 function generateHeartSlots(count){
  const gapX=1.52;
  const gapY=1.98;
-
  let scale=3.5;
  let slots=[];
 
@@ -385,10 +365,7 @@ function generateHeartSlots(count){
   for(let y=1.08;y>=-1.28;y-=stepY){
    for(let x=-1.22;x<=1.22;x+=stepX){
     if(pointInHeart(x,y)){
-     slots.push({
-      x:x*scale,
-      y:y*scale
-     });
+     slots.push({x:x*scale,y:y*scale});
     }
    }
   }
@@ -406,17 +383,15 @@ function generateHeartSlots(count){
 
  if(slots.length>count&&count>1){
   const all=slots;
-  slots=Array.from({length:count},(_,i)=>{
-   return all[
-    Math.round(i*(all.length-1)/(count-1))
-   ];
-  });
+  slots=Array.from({length:count},(_,i)=>
+   all[Math.round(i*(all.length-1)/(count-1))]
+  );
  }
 
  return slots.slice(0,count);
 }
 
-/* CREATE PHOTO CARD */
+/* CREATE MEDIA CARD */
 
 function createMediaCard(item){
  const width=1.32;
@@ -426,10 +401,8 @@ function createMediaCard(item){
  const geometry=new THREE.PlaneGeometry(width,height);
 
  const material=new THREE.MeshBasicMaterial({
-  map:item.texture,
-  side:THREE.DoubleSide,
-  transparent:false,
-  depthWrite:true
+  map:item.texture,side:THREE.DoubleSide,
+  transparent:false,depthWrite:true
  });
 
  const mesh=new THREE.Mesh(geometry,material);
@@ -438,9 +411,7 @@ function createMediaCard(item){
   src:item.url,
   kind:item.kind,
   video:item.videoElement||null,
-  target:null,
-  from:null,
-  width,height
+  target:null,from:null,width,height
  };
 
  mesh.position.set(
@@ -450,6 +421,10 @@ function createMediaCard(item){
  );
 
  mesh.scale.setScalar(.001);
+
+ /* IMPORTANT: HIDE EVERY MEDIA UNTIL ITS TURN */
+
+ mesh.visible=false;
 
  photoGroup.add(mesh);
  mediaMeshes.push(mesh);
@@ -463,7 +438,6 @@ function arrangeMedia(){
  if(!mediaMeshes.length)return;
 
  const slots=generateHeartSlots(mediaMeshes.length);
-
  const distance=Math.max(15,layoutScale*3.1);
 
  camera.position.set(0,0,distance);
@@ -477,32 +451,37 @@ function arrangeMedia(){
 
   const nx=slot.x/layoutScale;
   const ny=slot.y/layoutScale;
-
   const depth=.55-.42*(nx*nx+ny*ny);
 
   mesh.userData.target=new THREE.Vector3(
-   slot.x,slot.y,
-   depth+(i%3)*.012
+   slot.x,slot.y,depth+(i%3)*.012
   );
 
-  mesh.userData.startScale=mesh.scale.x;
+  mesh.userData.startScale=.001;
+
+  /* NO PHOTO VISIBLE AT THE BEGINNING */
+
+  mesh.visible=false;
+  mesh.scale.setScalar(.001);
+  mesh.position.copy(mesh.userData.target);
  });
 
- photoPhase='floatIn';
+ photoPhase='spotlight';
  phaseStart=performance.now()/1000;
+
+ controls.autoRotate=false;
+ controls.enabled=false;
 }
 
 /* LOAD PHOTO */
 
 async function loadOnePhoto(path,url){
  if(loadedPaths.has(path))return;
-
  loadedPaths.add(path);
 
  return new Promise(resolve=>{
   new THREE.TextureLoader().load(url,texture=>{
    texture.colorSpace=THREE.SRGBColorSpace;
-
    const image=texture.image;
 
    createMediaCard({
@@ -523,7 +502,6 @@ async function loadOnePhoto(path,url){
 
 async function loadOneVideo(path,url){
  if(loadedPaths.has(path))return;
-
  loadedPaths.add(path);
 
  return new Promise(resolve=>{
@@ -565,12 +543,10 @@ async function loadOneVideo(path,url){
 async function loadAllMedia(){
  const [photos,videos]=await Promise.all([
   supabase.storage.from(BUCKET).list('photos',{
-   limit:1000,
-   sortBy:{column:'created_at',order:'asc'}
+   limit:1000,sortBy:{column:'created_at',order:'asc'}
   }),
   supabase.storage.from(BUCKET).list('videos',{
-   limit:1000,
-   sortBy:{column:'created_at',order:'asc'}
+   limit:1000,sortBy:{column:'created_at',order:'asc'}
   })
  ]);
 
@@ -624,8 +600,7 @@ async function loadAllMedia(){
 async function loadCloudMusic(){
  const {data,error}=await supabase.storage
   .from(BUCKET).list('music',{
-   limit:1000,
-   sortBy:{column:'created_at',order:'desc'}
+   limit:1000,sortBy:{column:'created_at',order:'desc'}
   });
 
  if(error){
@@ -676,20 +651,16 @@ function checkReady(){
  $('enter').textContent='TAP TO ENTER ♡';
 }
 
-/* ENTER EXPERIENCE */
+/* ENTER */
 
 $('enter').addEventListener('click',async()=>{
  if(entered)return;
  entered=true;
 
- const button=$('enter');
- button.disabled=true;
-
- /* START MUSIC */
+ $('enter').disabled=true;
 
  const musicVideo=$('musicVideo');
  const audio=$('audio');
-
  const active=musicVideo.src?musicVideo:audio;
 
  if(active.src){
@@ -703,15 +674,11 @@ $('enter').addEventListener('click',async()=>{
   }
  }
 
- /* FADE INTRO */
-
  $('intro').style.opacity='0';
 
  setTimeout(()=>{
   $('intro').style.display='none';
  },1500);
-
- /* START HEART */
 
  if(mediaMeshes.length){
   arrangeMedia();
@@ -720,55 +687,43 @@ $('enter').addEventListener('click',async()=>{
  }
 });
 
-/* CINEMATIC ANIMATION */
+/* SMOOTH ANIMATION */
 
 function smoothEase(x){
  return x*x*(3-2*x);
 }
 
-/* FINAL PHOTO WALL */
+/* CREATE FINAL PHOTO WALL */
 
 function createPhotoWall(){
-
  if(wallCreated)return;
  wallCreated=true;
 
  const grid=$('wallGrid');
 
  mediaMeshes.forEach((mesh,index)=>{
-
   const item=mesh.userData;
   const card=document.createElement('div');
-
   card.className='wall-item';
 
   if(item.kind==='image'){
-
    const img=document.createElement('img');
-
    img.src=item.src;
    img.loading='lazy';
    img.alt='Memory '+(index+1);
-
    card.appendChild(img);
-
   }else{
-
    const video=document.createElement('video');
-
    video.src=item.src;
    video.controls=true;
    video.playsInline=true;
    video.loop=true;
    video.muted=true;
    video.preload='metadata';
-
    card.appendChild(video);
-
   }
 
   grid.appendChild(card);
-
  });
 
  $('photoWall').style.display='block';
@@ -776,102 +731,44 @@ function createPhotoWall(){
  requestAnimationFrame(()=>{
   $('photoWall').style.opacity='1';
  });
-
- animationFinished=true;
 }
 
-/* ANIMATE PHOTO APPEARANCE */
+/* CINEMATIC SEQUENCE */
 
 function animatePhotoPhase(now){
 
- if(!mediaMeshes.length)return;
+ if(photoPhase!=='spotlight'||!mediaMeshes.length)return;
 
  const elapsed=now-phaseStart;
+ const totalDuration=mediaMeshes.length*PHOTO_CYCLE;
 
- /* INITIAL HEART FORMATION */
-
- if(photoPhase==='floatIn'){
-
-  let allDone=true;
-
-  mediaMeshes.forEach((mesh,i)=>{
-
-   const delay=i*.12;
-
-   const k=THREE.MathUtils.clamp(
-    (elapsed-delay)/.65,0,1
-   );
-
-   const ease=smoothEase(k);
-
-   mesh.position.lerpVectors(
-    mesh.userData.from,
-    mesh.userData.target,
-    ease
-   );
-
-   mesh.scale.setScalar(
-    THREE.MathUtils.lerp(
-     mesh.userData.startScale||.001,
-     1,
-     ease
-    )
-   );
-
-   if(k<1)allDone=false;
-
-  });
-
-  if(allDone){
-
-   photoPhase='spotlight';
-   phaseStart=now;
-
-   controls.autoRotate=false;
-   controls.enabled=false;
-
-  }
-
-  return;
- }
-
- /* CINEMATIC SEQUENCE */
-
- if(photoPhase!=='spotlight')return;
-
- const totalDuration=
-  mediaMeshes.length*PHOTO_CYCLE;
+ /* FINISH ALL MEDIA */
 
  if(elapsed>=totalDuration){
 
-  /* ENSURE LAST PHOTO HAS RETURNED */
-
   mediaMeshes.forEach(mesh=>{
+   mesh.visible=false;
+   mesh.scale.setScalar(.001);
    mesh.position.copy(mesh.userData.target);
-   mesh.scale.setScalar(1);
   });
 
   photoPhase='wall';
-
-  $('ending').style.opacity='0';
-
   createPhotoWall();
-
   return;
  }
 
- /* CURRENT PHOTO */
+ /* ONLY ONE MEDIA IS VISIBLE */
 
- const currentIndex=Math.floor(
-  elapsed/PHOTO_CYCLE
- );
-
- const localTime=
-  elapsed-currentIndex*PHOTO_CYCLE;
+ const currentIndex=Math.floor(elapsed/PHOTO_CYCLE);
+ const localTime=elapsed-currentIndex*PHOTO_CYCLE;
 
  const mesh=mediaMeshes[currentIndex];
 
  if(!mesh)return;
+
+ mediaMeshes.forEach((item,index)=>{
+  item.visible=index===currentIndex;
+ });
 
  const start=mesh.userData.target;
 
@@ -880,12 +777,10 @@ function animatePhotoPhase(now){
  const centerDistance=8.5;
 
  const centerPosition=new THREE.Vector3(
-  0,
-  0,
-  camera.position.z-centerDistance
+  0,0,camera.position.z-centerDistance
  );
 
- /* RESPONSIVE PHOTO SIZE */
+ /* FIT MEDIA TO SCREEN */
 
  const aspect=innerWidth/innerHeight;
 
@@ -901,17 +796,13 @@ function animatePhotoPhase(now){
   maxHeight/mesh.userData.height
  );
 
- /* PHASE 1: MOVE TO CENTER - 3 SECONDS */
+ /* 1. MOVE TO CENTER */
 
  if(localTime<MOVE_TIME){
 
-  const k=smoothEase(
-   localTime/MOVE_TIME
-  );
+  const k=smoothEase(localTime/MOVE_TIME);
 
-  mesh.position.lerpVectors(
-   start,centerPosition,k
-  );
+  mesh.position.lerpVectors(start,centerPosition,k);
 
   mesh.scale.setScalar(
    THREE.MathUtils.lerp(1,targetScale,k)
@@ -919,7 +810,7 @@ function animatePhotoPhase(now){
 
  }
 
- /* PHASE 2: HOLD - 3 SECONDS */
+ /* 2. HOLD IN CENTER */
 
  else if(localTime<MOVE_TIME+HOLD_TIME){
 
@@ -928,7 +819,7 @@ function animatePhotoPhase(now){
 
  }
 
- /* PHASE 3: RETURN - 3 SECONDS */
+ /* 3. RETURN TO HEART */
 
  else{
 
@@ -936,9 +827,7 @@ function animatePhotoPhase(now){
    (localTime-MOVE_TIME-HOLD_TIME)/RETURN_TIME
   );
 
-  mesh.position.lerpVectors(
-   centerPosition,start,k
-  );
+  mesh.position.lerpVectors(centerPosition,start,k);
 
   mesh.scale.setScalar(
    THREE.MathUtils.lerp(targetScale,1,k)
@@ -958,7 +847,11 @@ renderer.domElement.addEventListener('pointerdown',e=>{
 
 renderer.domElement.addEventListener('pointerup',e=>{
  if(!pointerStart||!entered)return;
- if(photoPhase==='spotlight'||photoPhase==='wall')return;
+
+ if(photoPhase==='spotlight'||photoPhase==='wall'){
+  pointerStart=null;
+  return;
+ }
 
  const moved=Math.hypot(
   e.clientX-pointerStart.x,
@@ -979,15 +872,12 @@ renderer.domElement.addEventListener('pointerup',e=>{
  const item=hits[0].object.userData;
 
  if(item.kind==='image'){
-
   $('modalVideo').pause();
   $('modalVideo').style.display='none';
 
   $('modalImage').style.display='block';
   $('modalImage').src=item.src;
-
  }else{
-
   $('modalImage').style.display='none';
 
   const video=$('modalVideo');
@@ -996,7 +886,6 @@ renderer.domElement.addEventListener('pointerup',e=>{
   video.muted=false;
   video.currentTime=0;
   video.play().catch(()=>{});
-
  }
 
  $('mediaModal').style.display='flex';
@@ -1004,7 +893,6 @@ renderer.domElement.addEventListener('pointerup',e=>{
 
 $('mediaModal').addEventListener('click',e=>{
  if(e.target.id==='mediaModal'){
-
   $('mediaModal').style.display='none';
 
   const video=$('modalVideo');
@@ -1015,7 +903,7 @@ $('mediaModal').addEventListener('click',e=>{
  }
 });
 
-/* ANIMATION LOOP */
+/* MAIN ANIMATION */
 
 const clock=new THREE.Clock();
 
@@ -1027,7 +915,6 @@ function tick(){
  const pulse=1+Math.sin(t*3.2)*.045;
 
  heartA.scale.setScalar(pulse);
-
  heartB.scale.setScalar(
   1+Math.sin(t*3.2+.12)*.045
  );
