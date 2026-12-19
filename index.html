@@ -66,8 +66,7 @@ input[type=file]{display:none}
  <label for="photos">＋ 添加照片</label>
  <input id="photos" type="file" accept="image/*" multiple>
  <label for="music">♫ 添加音乐</label>
- <input id="music" type="file" accept="audio/*,video/mp4,video/webm,video/quicktime,.mp4,.mov,.webm">
-</div>
+ <input id="music" type="file" accept=".mp3,.m4a,.aac,.wav,.ogg,audio/*">
 
 <div id="tools">
  <button class="tool" id="musicToggle">♫ 音乐：关</button>
@@ -556,7 +555,11 @@ async function loadCloudMusic(){
 
 /* UPLOAD MUSIC */
 
+
+/* UPLOAD MUSIC - MP3 FIX */
+
 async function uploadCloudMusic(file){
+
  if(!file)return;
 
  if(!ownerSession){
@@ -577,10 +580,20 @@ async function uploadCloudMusic(file){
   webm:'video/webm'
  };
 
- const mime=file.type||mimeMap[ext];
+ const mime=mimeMap[ext];
 
- if(!mime||!(mime.startsWith('audio/')||mime.startsWith('video/'))){
-  alert('暂不支持这个文件格式。');
+ if(!mime){
+  alert('不支持的文件格式');
+  return;
+ }
+
+ if(file.size>50*1024*1024){
+  alert('文件超过50MB');
+  return;
+ }
+
+ if(file.size===0){
+  alert('文件为空，请重新选择');
   return;
  }
 
@@ -589,26 +602,76 @@ async function uploadCloudMusic(file){
 
  $('status').textContent='正在上传背景音乐……';
 
- const {error}=await supabase.storage.from(BUCKET).upload(path,file,{
-  cacheControl:'3600',
-  upsert:false,
-  contentType:mime
- });
+ try{
 
- if(error){
-  alert('上传失败：'+error.message);
+  const {data,error}=await supabase.storage
+   .from(BUCKET)
+   .upload(path,file,{
+    cacheControl:'3600',
+    upsert:false,
+    contentType:mime
+   });
+
+  if(error){
+   console.error(error);
+
+   alert(
+    '上传失败！\n'+
+    '原因：'+error.message+
+    '\n状态：'+(error.statusCode||'未知')
+   );
+
+   $('status').textContent='音乐上传失败';
+   return;
+  }
+
+  console.log('上传成功:',data);
+
+  const {data:publicData}=supabase.storage
+   .from(BUCKET)
+   .getPublicUrl(path);
+
+  const audio=$('audio');
+  const musicVideo=$('musicVideo');
+
+  audio.pause();
+  musicVideo.pause();
+
+  musicVideo.removeAttribute('src');
+  audio.removeAttribute('src');
+
+  delete musicVideo.dataset.cloudPath;
+
+  audio.dataset.cloudPath=path;
+  audio.src=publicData.publicUrl;
+  audio.load();
+
+  $('musicToggle').textContent='♫ 音乐：已添加';
+
+  $('status').textContent='背景音乐已保存到云端 ♡';
+
+  alert('MP3 上传成功！♡');
+
+ }catch(err){
+
+  console.error(err);
+
+  alert('上传异常：'+err.message);
   $('status').textContent='上传失败';
-  return;
+
  }
-
- await loadCloudMusic();
-
- $('status').textContent='背景音乐已保存到云端 ♡';
 }
 
 $('music').addEventListener('change',e=>{
- uploadCloudMusic(e.target.files[0]);
+
+ const file=e.target.files?.[0];
+
+ if(file){
+  uploadCloudMusic(file);
+ }
+
  e.target.value='';
+
 });
 
 /* MUSIC PLAY BUTTON */
