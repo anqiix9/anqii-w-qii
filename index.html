@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -9,34 +8,104 @@
 
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#f4f1f7;font-family:"KaiTi","STKaiti","Noto Serif CJK SC",serif}
+html,body{
+ margin:0;width:100%;height:100%;overflow:hidden;
+ background:#000;color:#f4f1f7;
+ font-family:"KaiTi","STKaiti","Noto Serif CJK SC",serif
+}
 #scene{position:fixed;inset:0}
 canvas{display:block;width:100%;height:100%}
-#intro{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:#000;transition:opacity 1.2s}
+
+#intro{
+ position:fixed;inset:0;z-index:5;
+ display:flex;align-items:center;justify-content:center;
+ background:#000;transition:opacity 1.2s
+}
 .intro-inner{text-align:center;padding:28px}
-.intro-inner h1{font-size:clamp(27px,6vw,48px);font-weight:400;letter-spacing:.13em;margin:0 0 12px;color:#eee8f4}
-.intro-inner p{font-size:12px;letter-spacing:.28em;color:#aaa2b2;margin:0 0 34px}
-#enter{border:1px solid #888;background:transparent;color:#eee;padding:13px 28px;border-radius:99px;letter-spacing:.18em;font:inherit;font-size:12px}
-#topline{position:fixed;top:22px;left:0;right:0;text-align:center;pointer-events:none;z-index:2;opacity:.8}
+.intro-inner h1{
+ font-size:clamp(27px,6vw,48px);font-weight:400;
+ letter-spacing:.13em;margin:0 0 12px;color:#eee8f4
+}
+.intro-inner p{
+ font-size:12px;letter-spacing:.28em;
+ color:#aaa2b2;margin:0 0 34px
+}
+#enter{
+ border:1px solid #888;background:transparent;color:#eee;
+ padding:13px 28px;border-radius:99px;
+ letter-spacing:.18em;font:inherit;font-size:12px
+}
+
+#topline{
+ position:fixed;top:22px;left:0;right:0;
+ text-align:center;pointer-events:none;z-index:2;opacity:.8
+}
 #topline strong{font-weight:400;letter-spacing:.25em;font-size:12px}
-#hint{position:fixed;bottom:24px;left:0;right:0;text-align:center;color:#888;font-size:11px;letter-spacing:.12em;pointer-events:none;z-index:2}
-#tools,#uploadbar{position:fixed;bottom:15px;display:flex;gap:8px;z-index:4}
+#status{
+ position:fixed;top:48px;left:0;right:0;
+ text-align:center;font-size:10px;letter-spacing:.12em;
+ color:#aaa;z-index:2;pointer-events:none
+}
+#hint{
+ position:fixed;bottom:24px;left:0;right:0;
+ text-align:center;color:#888;font-size:11px;
+ letter-spacing:.12em;pointer-events:none;z-index:2
+}
+
+#tools,#uploadbar{
+ position:fixed;bottom:15px;display:flex;gap:8px;
+ z-index:4;align-items:center
+}
 #tools{right:15px}
 #uploadbar{left:15px}
-.tool,#videoTools button{border:1px solid #555;background:#080808;color:#eee;border-radius:30px;padding:9px 13px;font:12px inherit}
-#uploadbar label{border:1px solid #555;background:#080808;color:#eee;border-radius:30px;padding:9px 13px;font-size:12px}
+.tool,#videoTools button{
+ border:1px solid #555;background:#080808;color:#eee;
+ border-radius:30px;padding:9px 13px;font:12px inherit
+}
+#uploadbar label{
+ border:1px solid #555;background:#080808;color:#eee;
+ border-radius:30px;padding:9px 13px;font-size:12px
+}
 input[type=file]{display:none}
-#status{position:fixed;top:48px;left:0;right:0;text-align:center;font-size:10px;letter-spacing:.12em;color:#aaa;z-index:2;pointer-events:none}
-#photoModal{position:fixed;inset:0;z-index:8;background:#000e;display:none;align-items:center;justify-content:center;padding:22px}
-#photoModal img{max-width:90vw;max-height:82vh;object-fit:contain}
-#closeModal{position:absolute;top:20px;right:20px;border:1px solid #777;background:#000;color:#fff;border-radius:50%;width:38px;height:38px;font-size:20px}
-#videoTools{position:fixed;left:15px;top:68px;display:flex;gap:8px;z-index:4;flex-wrap:wrap}
-#authPanel{position:fixed;inset:0;z-index:12;background:#000e;display:none;align-items:center;justify-content:center;padding:20px}
-.auth-card{width:min(92vw,360px);border:1px solid #555;background:#090909;padding:24px;border-radius:16px}
+
+#videoTools{
+ position:fixed;left:15px;top:68px;
+ display:flex;gap:8px;z-index:4;flex-wrap:wrap
+}
+
+#mediaModal{
+ position:fixed;inset:0;z-index:8;background:#000f;
+ display:none;align-items:center;justify-content:center;padding:22px
+}
+#mediaModal img,#mediaModal video{
+ max-width:92vw;max-height:84vh;
+ width:auto;height:auto;object-fit:contain
+}
+#closeModal{
+ position:absolute;top:20px;right:20px;
+ border:1px solid #777;background:#000;color:#fff;
+ border-radius:50%;width:38px;height:38px;font-size:20px
+}
+
+#authPanel{
+ position:fixed;inset:0;z-index:12;background:#000e;
+ display:none;align-items:center;justify-content:center;padding:20px
+}
+.auth-card{
+ width:min(92vw,360px);border:1px solid #555;
+ background:#090909;padding:24px;border-radius:16px
+}
 .auth-card h2{font-weight:400;letter-spacing:.12em;font-size:18px}
-.auth-card input{display:block;width:100%;margin:10px 0;padding:12px;border:1px solid #444;background:#111;color:#fff;border-radius:8px}
-.auth-card button{margin:8px 8px 0 0;padding:10px 14px;border:1px solid #777;background:#111;color:#fff;border-radius:24px}
+.auth-card input{
+ display:block;width:100%;margin:10px 0;padding:12px;
+ border:1px solid #444;background:#111;color:#fff;border-radius:8px
+}
+.auth-card button{
+ margin:8px 8px 0 0;padding:10px 14px;
+ border:1px solid #777;background:#111;color:#fff;border-radius:24px
+}
 #authMessage{font-size:12px;color:#c9b6d8;min-height:18px;margin-top:10px}
+
 @media(max-width:600px){
  #uploadbar{left:10px;bottom:12px}
  #tools{right:10px;bottom:12px}
@@ -50,9 +119,10 @@ input[type=file]{display:none}
 <body>
 
 <div id="scene"></div>
+
 <div id="topline"><strong>TWO HEARTS · ONE UNIVERSE</strong></div>
 <div id="status">A LITTLE WORLD MADE OF OUR MEMORIES</div>
-<div id="hint">拖动旋转 · 双指缩放 · 双击照片查看</div>
+<div id="hint">拖动旋转 · 双指缩放 · 点击照片或视频放大</div>
 
 <div id="intro">
  <div class="intro-inner">
@@ -66,7 +136,8 @@ input[type=file]{display:none}
  <label for="photos">＋ 添加照片</label>
  <input id="photos" type="file" accept="image/*" multiple>
  <label for="music">♫ 添加音乐</label>
- <input id="music" type="file" accept=".mp3,.m4a,.aac,.wav,.ogg,audio/*">
+ <input id="music" type="file" accept=".mp3,.m4a,.aac,.wav,.ogg,.mp4,.mov,.webm,audio/*,video/*">
+</div>
 
 <div id="tools">
  <button class="tool" id="musicToggle">♫ 音乐：关</button>
@@ -79,15 +150,15 @@ input[type=file]{display:none}
  <button id="ownerLoginButton">登录上传</button>
 </div>
 
-<input id="videoFiles" type="file" accept="video/mp4,video/webm,video/quicktime" multiple>
+<input id="videoFiles" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" multiple>
 
-<video id="cloudVideo" playsinline loop muted crossorigin="anonymous" style="display:none"></video>
 <audio id="audio" loop></audio>
 <video id="musicVideo" playsinline loop preload="metadata" style="display:none"></video>
 
-<div id="photoModal">
+<div id="mediaModal">
  <button id="closeModal">×</button>
- <img id="modalImage" alt="回忆照片">
+ <img id="modalImage" alt="回忆照片" style="display:none">
+ <video id="modalVideo" controls playsinline style="display:none"></video>
 </div>
 
 <div id="authPanel">
@@ -104,7 +175,12 @@ input[type=file]{display:none}
 </div>
 
 <script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+{
+ "imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+ }
+}
 </script>
 
 <script type="module">
@@ -117,25 +193,27 @@ import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2
 
 const SUPABASE_URL='https://dsjzhgofwaxkzzkpbgad.supabase.co';
 const SUPABASE_KEY='sb_publishable_SUOuIltCbcICrQlinIyNlg_K26pYN_S';
-const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
 const BUCKET='heart-media';
 
+const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
+
 let ownerSession=null;
+let entered=false;
 let videoSoundEnabled=false;
-let loadedVideoPath='';
+let mediaLoaded=false;
 
-const $=id=>document.querySelector('#'+id);
+const $=id=>document.getElementById(id);
 
-/* THREE.JS SCENE */
+/* THREE.JS */
 
 const mount=$('scene');
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x000000);
 
-const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,100);
+const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,300);
 camera.position.set(0,0,15);
 
-const renderer=new THREE.WebGLRenderer({antialias:true});
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -144,15 +222,15 @@ mount.appendChild(renderer.domElement);
 const controls=new OrbitControls(camera,renderer.domElement);
 controls.enableDamping=true;
 controls.dampingFactor=.055;
-controls.minDistance=7;
-controls.maxDistance=24;
+controls.minDistance=5;
+controls.maxDistance=120;
 controls.enablePan=false;
 controls.autoRotate=true;
-controls.autoRotateSpeed=.32;
+controls.autoRotateSpeed=.28;
 
-scene.add(new THREE.AmbientLight(0xffffff,.8));
+scene.add(new THREE.AmbientLight(0xffffff,.85));
 
-const light=new THREE.PointLight(0xffffff,1.4,30);
+const light=new THREE.PointLight(0xffffff,1.4,40);
 light.position.set(3,5,8);
 scene.add(light);
 
@@ -168,47 +246,31 @@ world.add(heartGroup);
 const bgGroup=new THREE.Group();
 scene.add(bgGroup);
 
-/* CENTRAL VIDEO */
-
-const cloudVideo=$('cloudVideo');
-const videoTexture=new THREE.VideoTexture(cloudVideo);
-videoTexture.colorSpace=THREE.SRGBColorSpace;
-
-const videoMaterial=new THREE.MeshBasicMaterial({
- map:videoTexture,
- side:THREE.DoubleSide,
- transparent:true,
- opacity:.96
-});
-
-const videoMesh=new THREE.Mesh(
- new THREE.PlaneGeometry(2.05,1.16),
- videoMaterial
-);
-
-videoMesh.position.set(0,-.12,1.38);
-world.add(videoMesh);
-
-/* PARTICLE HEARTS */
+/* PARTICLE HEART */
 
 function makeHeartPoint(t,scale=1){
  const x=16*Math.pow(Math.sin(t),3);
  const y=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t);
- return new THREE.Vector3(x/16*scale,-y/16*scale,0);
+
+ // 正常方向：两瓣朝上，尖端朝下
+ return new THREE.Vector3(
+  x/16*scale,
+  y/16*scale,
+  0
+ );
 }
 
 function makeParticleHeart(color,offset,scale,phase){
- const count=1250;
+ const count=1800;
  const positions=new Float32Array(count*3);
 
  for(let i=0;i<count;i++){
   const t=Math.random()*Math.PI*2;
   const p=makeHeartPoint(t,scale);
   const fill=Math.sqrt(Math.random());
-  const jitter=(Math.random()-.5)*.16;
 
-  positions[i*3]=p.x*fill+offset.x+jitter;
-  positions[i*3+1]=p.y*fill+offset.y+jitter;
+  positions[i*3]=p.x*fill+offset.x+(Math.random()-.5)*.12;
+  positions[i*3+1]=p.y*fill+offset.y+(Math.random()-.5)*.12;
   positions[i*3+2]=(Math.random()-.5)*.48+offset.z;
  }
 
@@ -216,12 +278,8 @@ function makeParticleHeart(color,offset,scale,phase){
  geo.setAttribute('position',new THREE.BufferAttribute(positions,3));
 
  const mat=new THREE.PointsMaterial({
-  color,
-  size:.035,
-  transparent:true,
-  opacity:.82,
-  blending:THREE.AdditiveBlending,
-  depthWrite:false
+  color,size:.033,transparent:true,opacity:.82,
+  blending:THREE.AdditiveBlending,depthWrite:false
  });
 
  const points=new THREE.Points(geo,mat);
@@ -230,8 +288,12 @@ function makeParticleHeart(color,offset,scale,phase){
  return points;
 }
 
-const heartA=makeParticleHeart(0xc7a6d9,new THREE.Vector3(-.24,0,0),1.9,0);
-const heartB=makeParticleHeart(0x9294c9,new THREE.Vector3(.24,0,.14),1.9,Math.PI);
+const heartA=makeParticleHeart(
+ 0xc7a6d9,new THREE.Vector3(-.24,0,0),1.9,0
+);
+const heartB=makeParticleHeart(
+ 0x9294c9,new THREE.Vector3(.24,0,.14),1.9,Math.PI
+);
 
 /* FLOATING PARTICLES */
 
@@ -239,204 +301,315 @@ function makeDust(count,size,opacity){
  const pos=new Float32Array(count*3);
 
  for(let i=0;i<count;i++){
-  pos[i*3]=(Math.random()-.5)*23;
-  pos[i*3+1]=(Math.random()-.5)*16;
-  pos[i*3+2]=(Math.random()-.5)*13-2;
+  pos[i*3]=(Math.random()-.5)*26;
+  pos[i*3+1]=(Math.random()-.5)*18;
+  pos[i*3+2]=(Math.random()-.5)*15-2;
  }
 
  const geo=new THREE.BufferGeometry();
  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
 
  const mat=new THREE.PointsMaterial({
-  color:0xffffff,
-  size,
-  transparent:true,
-  opacity,
-  blending:THREE.AdditiveBlending,
-  depthWrite:false
+  color:0xffffff,size,transparent:true,opacity,
+  blending:THREE.AdditiveBlending,depthWrite:false
  });
 
  bgGroup.add(new THREE.Points(geo,mat));
 }
 
-makeDust(1900,.018,.58);
-makeDust(150,.045,.3);
+makeDust(2200,.018,.58);
+makeDust(180,.045,.3);
 
-/* PHOTO SYSTEM */
+/* MEDIA COLLECTION */
 
-const photoMeshes=[];
+const mediaMeshes=[];
+const loadedPaths=new Set();
+const videoElements=[];
+
+let photoPhase='idle';
+let phaseStart=0;
+let layoutScale=3.5;
+
 const raycaster=new THREE.Raycaster();
 const pointer=new THREE.Vector2();
 
-let entered=false;
-let photoPhase='idle';
-let phaseStart=0;
-let photos=[];
-let loadedPhotoPaths=new Set();
+/* HEART SHAPE GRID */
 
-function addPhotoTexture(texture,src,index,width,height){
- const cardWidth=1.32;
- const ratio=width/Math.max(1,height);
- const cardHeight=THREE.MathUtils.clamp(cardWidth/ratio,.92,1.82);
+const heartPolygon=[];
 
- const material=new THREE.MeshBasicMaterial({
-  map:texture,
-  side:THREE.DoubleSide
+for(let i=0;i<240;i++){
+ heartPolygon.push(makeHeartPoint(i/240*Math.PI*2,1));
+}
+
+function pointInHeart(x,y){
+ let inside=false;
+
+ for(let i=0,j=heartPolygon.length-1;i<heartPolygon.length;j=i++){
+  const a=heartPolygon[i];
+  const b=heartPolygon[j];
+
+  const cross=
+   ((a.y>y)!==(b.y>y)) &&
+   (x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x);
+
+  if(cross)inside=!inside;
+ }
+
+ return inside;
+}
+
+function generateHeartSlots(count){
+ const gapX=1.52;
+ const gapY=1.98;
+
+ let scale=3.5;
+ let slots=[];
+
+ // 自动扩大爱心，而不是缩小照片
+ while(slots.length<count && scale<100){
+  slots=[];
+
+  const stepX=gapX/scale;
+  const stepY=gapY/scale;
+
+  for(let y=.83;y>=-.85;y-=stepY){
+   for(let x=-1.03;x<=1.03;x+=stepX){
+    if(pointInHeart(x,y)){
+     slots.push({
+      x:x*scale,
+      y:y*scale
+     });
+    }
+   }
+  }
+
+  scale+=.35;
+ }
+
+ layoutScale=scale-.35;
+
+ // 由上至下排列，保持爱心轮廓
+ slots.sort((a,b)=>{
+  if(Math.abs(a.y-b.y)>.001)return b.y-a.y;
+  return a.x-b.x;
  });
 
- const mesh=new THREE.Mesh(
-  new THREE.PlaneGeometry(cardWidth,cardHeight),
-  material
- );
+ return slots.slice(0,count);
+}
 
- mesh.userData={src,index,cardWidth,cardHeight};
+/* CREATE MEDIA CARD */
 
- const angle=Math.random()*Math.PI*2;
- const r=4.2+Math.random()*2.2;
+function createMediaCard(item){
+ const width=1.32;
+ const ratio=item.width/Math.max(1,item.height);
+ const height=width/ratio;
+
+ const geometry=new THREE.PlaneGeometry(width,height);
+
+ const material=new THREE.MeshBasicMaterial({
+  map:item.texture,
+  side:THREE.DoubleSide,
+  transparent:false,
+  depthWrite:true
+ });
+
+ const mesh=new THREE.Mesh(geometry,material);
+
+ mesh.userData={
+  src:item.url,
+  kind:item.kind,
+  video:item.videoElement||null,
+  width,
+  height,
+  target:null,
+  from:null
+ };
 
  mesh.position.set(
-  Math.cos(angle)*r,
-  (Math.random()-.5)*7,
-  (Math.random()-.5)*5
- );
-
- mesh.rotation.set(
-  (Math.random()-.5)*.8,
-  (Math.random()-.5)*.8,
-  (Math.random()-.5)*1.1
+  (Math.random()-.5)*12,
+  (Math.random()-.5)*9,
+  (Math.random()-.5)*4
  );
 
  mesh.scale.setScalar(.001);
+
  photoGroup.add(mesh);
- photoMeshes.push(mesh);
+ mediaMeshes.push(mesh);
+
+ return mesh;
 }
 
-function targetForPhoto(i,n){
- const rings=Math.max(1,Math.ceil(n/12));
- const perRing=Math.ceil(n/rings);
- const ring=Math.floor(i/perRing);
- const local=i%perRing;
- const count=Math.min(perRing,n-ring*perRing);
+/* ARRANGE ALL PHOTOS AND VIDEOS */
 
- const t=(local/Math.max(1,count))*Math.PI*2;
- const scale=3.35-ring*.48;
- const p=makeHeartPoint(t,scale);
+function arrangeMedia(){
+ if(!mediaMeshes.length)return;
 
- p.z=(ring-(rings-1)/2)*.42;
-
- const dx=48*Math.pow(Math.sin(t),2)*Math.cos(t);
- const dy=(-13*Math.sin(t)+10*Math.sin(2*t)+6*Math.sin(3*t)+4*Math.sin(4*t))/16*scale;
-
- return {p,rot:Math.atan2(dy,dx)+Math.PI/2};
-}
-
-function startPhotoSequence(){
- if(!photoMeshes.length)return;
-
+ const slots=generateHeartSlots(mediaMeshes.length);
  const now=performance.now()/1000;
 
- photoMeshes.forEach(m=>{
-  m.userData.from=m.position.clone();
+ mediaMeshes.forEach((mesh,i)=>{
+  const slot=slots[i];
 
-  const target=targetForPhoto(m.userData.index,photoMeshes.length);
+  mesh.userData.from=mesh.position.clone();
 
-  m.userData.target=target.p;
-  m.userData.targetRotation=target.rot;
-  m.userData.startScale=m.scale.x;
+  mesh.userData.target=new THREE.Vector3(
+   slot.x,
+   slot.y,
+   .25+(i%3)*.008
+  );
+
+  mesh.userData.startScale=mesh.scale.x;
  });
 
  photoPhase='floatIn';
  phaseStart=now;
 
+ // 自动拉远镜头，让扩大的爱心完整显示
+ const distance=Math.max(15,layoutScale*3.1);
+ camera.position.set(0,0,distance);
+ controls.target.set(0,0,0);
+ controls.update();
+
  $('status').textContent='OUR MEMORIES, FLOATING TOGETHER';
 }
 
-function animatePhotoPhase(now){
- if(!photoMeshes.length||photoPhase==='idle')return;
+/* PHOTO LOADER */
 
- const elapsed=now-phaseStart;
+async function loadOnePhoto(path,url){
+ if(loadedPaths.has(path))return;
+ loadedPaths.add(path);
 
- if(photoPhase==='floatIn'){
-  let allDone=true;
+ return new Promise(resolve=>{
+  new THREE.TextureLoader().load(url,texture=>{
+   texture.colorSpace=THREE.SRGBColorSpace;
 
-  photoMeshes.forEach((m,i)=>{
-   const delay=i*.045;
-   const k=THREE.MathUtils.clamp((elapsed-delay)/1.05,0,1);
-   const e=1-Math.pow(1-k,3);
+   const image=texture.image;
 
-   m.position.lerpVectors(m.userData.from,m.userData.target,e);
-   m.rotation.z=THREE.MathUtils.lerp(m.rotation.z,m.userData.targetRotation||0,e);
-   m.rotation.x=THREE.MathUtils.lerp(m.rotation.x,0,e);
-   m.rotation.y=THREE.MathUtils.lerp(m.rotation.y,0,e);
-   m.scale.setScalar(THREE.MathUtils.lerp(m.userData.startScale||.001,1,e));
+   createMediaCard({
+    texture,
+    url,
+    kind:'image',
+    width:image.naturalWidth||image.width,
+    height:image.naturalHeight||image.height
+   });
 
-   if(k<1)allDone=false;
+   resolve();
+  },undefined,error=>{
+   console.warn('照片载入失败：',path,error);
+   resolve();
   });
-
-  if(allDone){
-   photoPhase='done';
-   $('status').textContent='TWO HEARTS · ONE UNIVERSE';
-  }
-
- }else if(photoPhase==='done'){
-  photoMeshes.forEach((m,i)=>{
-   m.position.y+=Math.sin(now*.7+i)*.00012;
-  });
- }
+ });
 }
 
-/* CLOUD PHOTOS */
+/* VIDEO LOADER */
 
-async function loadCloudPhotos(){
- const {data,error}=await supabase.storage.from(BUCKET).list('photos',{
-  limit:1000,
-  sortBy:{column:'created_at',order:'asc'}
+async function loadOneVideo(path,url){
+ if(loadedPaths.has(path))return;
+ loadedPaths.add(path);
+
+ return new Promise(resolve=>{
+  const video=document.createElement('video');
+
+  video.src=url;
+  video.crossOrigin='anonymous';
+  video.loop=true;
+  video.muted=!videoSoundEnabled;
+  video.playsInline=true;
+  video.preload='auto';
+
+  video.addEventListener('loadedmetadata',()=>{
+   const texture=new THREE.VideoTexture(video);
+   texture.colorSpace=THREE.SRGBColorSpace;
+
+   videoElements.push(video);
+
+   createMediaCard({
+    texture,
+    url,
+    kind:'video',
+    videoElement:video,
+    width:video.videoWidth||16,
+    height:video.videoHeight||9
+   });
+
+   video.play().catch(()=>{});
+   resolve();
+  },{once:true});
+
+  video.addEventListener('error',()=>{
+   console.warn('视频载入失败：',path);
+   resolve();
+  },{once:true});
+
+  video.load();
+ });
+}
+
+/* LOAD CLOUD PHOTOS AND VIDEOS */
+
+async function loadAllMedia(){
+ const [photoResult,videoResult]=await Promise.all([
+  supabase.storage.from(BUCKET).list('photos',{
+   limit:1000,
+   sortBy:{column:'created_at',order:'asc'}
+  }),
+  supabase.storage.from(BUCKET).list('videos',{
+   limit:1000,
+   sortBy:{column:'created_at',order:'asc'}
+  })
+ ]);
+
+ if(photoResult.error){
+  console.warn('读取照片失败：',photoResult.error.message);
+ }
+
+ if(videoResult.error){
+  console.warn('读取视频失败：',videoResult.error.message);
+ }
+
+ const items=[];
+
+ (photoResult.data||[]).forEach(item=>{
+  if(!item.name||item.name.startsWith('.'))return;
+
+  items.push({
+   path:'photos/'+item.name,
+   type:'image',
+   created:item.created_at||''
+  });
  });
 
- if(error){
-  console.warn('读取照片失败',error.message);
-  return;
- }
+ (videoResult.data||[]).forEach(item=>{
+  if(!item.name||item.name.startsWith('.'))return;
+  if(!/\.(mp4|webm|mov)$/i.test(item.name))return;
 
- for(const item of (data||[])){
-  if(!item.name||item.name.startsWith('.'))continue;
-
-  const path='photos/'+item.name;
-  if(loadedPhotoPaths.has(path))continue;
-
-  loadedPhotoPaths.add(path);
-
-  const {data:pub}=supabase.storage.from(BUCKET).getPublicUrl(path);
-
-  await new Promise(resolve=>{
-   new THREE.TextureLoader().load(pub.publicUrl,tex=>{
-    tex.colorSpace=THREE.SRGBColorSpace;
-
-    const im=tex.image;
-    photos.push({tex,url:pub.publicUrl});
-
-    addPhotoTexture(
-     tex,
-     pub.publicUrl,
-     photoMeshes.length,
-     im.naturalWidth||im.width,
-     im.naturalHeight||im.height
-    );
-
-    resolve();
-
-   },undefined,err=>{
-    console.warn('照片载入失败',path,err);
-    resolve();
-   });
+  items.push({
+   path:'videos/'+item.name,
+   type:'video',
+   created:item.created_at||''
   });
+ });
+
+ items.sort((a,b)=>String(a.created).localeCompare(String(b.created)));
+
+ for(const item of items){
+  const {data}=supabase.storage.from(BUCKET).getPublicUrl(item.path);
+
+  if(item.type==='image'){
+   await loadOnePhoto(item.path,data.publicUrl);
+  }else{
+   await loadOneVideo(item.path,data.publicUrl);
+  }
  }
 
- if(entered&&photoMeshes.length)startPhotoSequence();
+ mediaLoaded=true;
 
- if(photoMeshes.length){
-  $('status').textContent='云端回忆 · '+photoMeshes.length+' 张照片';
+ if(entered&&mediaMeshes.length){
+  arrangeMedia();
  }
+
+ $('status').textContent=
+  '云端回忆 · '+mediaMeshes.length+' 个媒体';
 }
 
 /* UPLOAD PHOTOS */
@@ -466,13 +639,13 @@ async function uploadCloudPhotos(files){
 
   if(error){
    alert('照片上传失败：'+error.message);
-   continue;
+  }else{
+   success++;
   }
-
-  success++;
  }
 
- await loadCloudPhotos();
+ await loadAllMedia();
+
  $('status').textContent='已保存 '+success+' 张照片到云端 ♡';
 }
 
@@ -486,16 +659,17 @@ $('photos').addEventListener('change',e=>{
 $('enter').addEventListener('click',()=>{
  entered=true;
 
- const intro=$('intro');
- intro.style.opacity='0';
+ $('intro').style.opacity='0';
+ setTimeout(()=>$('intro').style.display='none',1250);
 
- setTimeout(()=>intro.style.display='none',1250);
-
- if(photoMeshes.length)startPhotoSequence();
- else $('status').textContent='添加照片，让你们的回忆组成爱心 ♡';
+ if(mediaMeshes.length){
+  arrangeMedia();
+ }else{
+  $('status').textContent='添加照片和视频，让回忆组成爱心 ♡';
+ }
 });
 
-/* CLOUD MUSIC - AUDIO AND VIDEO */
+/* MUSIC */
 
 async function loadCloudMusic(){
  const {data,error}=await supabase.storage.from(BUCKET).list('music',{
@@ -504,14 +678,11 @@ async function loadCloudMusic(){
  });
 
  if(error){
-  console.warn('读取音乐失败',error.message);
+  console.warn('读取音乐失败：',error.message);
   return;
  }
 
- const tracks=(data||[]).filter(x=>
-  x.name&&!x.name.startsWith('.')
- );
-
+ const tracks=(data||[]).filter(x=>x.name&&!x.name.startsWith('.'));
  if(!tracks.length)return;
 
  const latest=tracks[0];
@@ -535,31 +706,22 @@ async function loadCloudMusic(){
 
  const ext=latest.name.split('.').pop().toLowerCase();
 
- const videoExt=['mp4','mov','webm'];
-
- if(videoExt.includes(ext)){
+ if(['mp4','mov','webm'].includes(ext)){
   musicVideo.dataset.cloudPath=path;
   musicVideo.src=pub.publicUrl;
   musicVideo.load();
-
   $('musicToggle').textContent='♫ 视频音乐：已添加';
-
  }else{
   audio.dataset.cloudPath=path;
   audio.src=pub.publicUrl;
   audio.load();
-
   $('musicToggle').textContent='♫ 音乐：已添加';
  }
 }
 
 /* UPLOAD MUSIC */
 
-
-/* UPLOAD MUSIC - MP3 FIX */
-
 async function uploadCloudMusic(file){
-
  if(!file)return;
 
  if(!ownerSession){
@@ -588,12 +750,12 @@ async function uploadCloudMusic(file){
  }
 
  if(file.size>50*1024*1024){
-  alert('文件超过50MB');
+  alert('文件超过50MB，请压缩后再上传。');
   return;
  }
 
  if(file.size===0){
-  alert('文件为空，请重新选择');
+  alert('文件为空，请重新选择。');
   return;
  }
 
@@ -602,79 +764,54 @@ async function uploadCloudMusic(file){
 
  $('status').textContent='正在上传背景音乐……';
 
- try{
+ const {error}=await supabase.storage.from(BUCKET).upload(path,file,{
+  cacheControl:'3600',
+  upsert:false,
+  contentType:mime
+ });
 
-  const {data,error}=await supabase.storage
-   .from(BUCKET)
-   .upload(path,file,{
-    cacheControl:'3600',
-    upsert:false,
-    contentType:mime
-   });
-
-  if(error){
-   console.error(error);
-
-   alert(
-    '上传失败！\n'+
-    '原因：'+error.message+
-    '\n状态：'+(error.statusCode||'未知')
-   );
-
-   $('status').textContent='音乐上传失败';
-   return;
-  }
-
-  console.log('上传成功:',data);
-
-  const {data:publicData}=supabase.storage
-   .from(BUCKET)
-   .getPublicUrl(path);
-
-  const audio=$('audio');
-  const musicVideo=$('musicVideo');
-
-  audio.pause();
-  musicVideo.pause();
-
-  musicVideo.removeAttribute('src');
-  audio.removeAttribute('src');
-
-  delete musicVideo.dataset.cloudPath;
-
-  audio.dataset.cloudPath=path;
-  audio.src=publicData.publicUrl;
-  audio.load();
-
-  $('musicToggle').textContent='♫ 音乐：已添加';
-
-  $('status').textContent='背景音乐已保存到云端 ♡';
-
-  alert('MP3 上传成功！♡');
-
- }catch(err){
-
-  console.error(err);
-
-  alert('上传异常：'+err.message);
-  $('status').textContent='上传失败';
-
+ if(error){
+  alert('音乐上传失败：'+error.message);
+  $('status').textContent='音乐上传失败';
+  return;
  }
+
+ const {data:pub}=supabase.storage.from(BUCKET).getPublicUrl(path);
+
+ const audio=$('audio');
+ const musicVideo=$('musicVideo');
+
+ audio.pause();
+ musicVideo.pause();
+
+ audio.removeAttribute('src');
+ musicVideo.removeAttribute('src');
+
+ delete audio.dataset.cloudPath;
+ delete musicVideo.dataset.cloudPath;
+
+ if(['mp4','mov','webm'].includes(ext)){
+  musicVideo.dataset.cloudPath=path;
+  musicVideo.src=pub.publicUrl;
+  musicVideo.load();
+ }else{
+  audio.dataset.cloudPath=path;
+  audio.src=pub.publicUrl;
+  audio.load();
+ }
+
+ $('musicToggle').textContent='♫ 音乐：已添加';
+ $('status').textContent='背景音乐已保存到云端 ♡';
+ alert('音乐上传成功！♡');
 }
 
 $('music').addEventListener('change',e=>{
-
  const file=e.target.files?.[0];
-
- if(file){
-  uploadCloudMusic(file);
- }
-
+ if(file)uploadCloudMusic(file);
  e.target.value='';
-
 });
 
-/* MUSIC PLAY BUTTON */
+/* MUSIC BUTTON */
 
 $('musicToggle').addEventListener('click',async()=>{
  const audio=$('audio');
@@ -687,7 +824,6 @@ $('musicToggle').addEventListener('click',async()=>{
    $('authPanel').style.display='flex';
    return;
   }
-
   $('music').click();
   return;
  }
@@ -698,57 +834,190 @@ $('musicToggle').addEventListener('click',async()=>{
 
   try{
    await active.play();
-
-   $('musicToggle').textContent=
-    active===musicVideo?'♫ 视频音乐：播放中':'♫ 音乐：播放中';
-
+   $('musicToggle').textContent='♫ 音乐：播放中';
   }catch(e){
    $('status').textContent='播放失败，请重新点击播放';
   }
-
  }else{
   active.pause();
   $('musicToggle').textContent='♫ 音乐：暂停';
  }
 });
 
+/* UPLOAD VIDEOS */
+
+async function uploadCloudVideos(files){
+ if(!ownerSession){
+  $('authPanel').style.display='flex';
+  return;
+ }
+
+ const selected=[...files].filter(f=>
+  f.type.startsWith('video/') ||
+  /\.(mp4|webm|mov)$/i.test(f.name)
+ );
+
+ if(!selected.length){
+  alert('请选择 MP4、WEBM 或 MOV 视频。');
+  return;
+ }
+
+ let success=0;
+
+ for(const file of selected){
+  if(file.size>100*1024*1024){
+   alert(file.name+' 超过100MB，请压缩后再上传。');
+   continue;
+  }
+
+  const ext=file.name.split('.').pop().toLowerCase();
+
+  const mimeMap={
+   mp4:'video/mp4',
+   webm:'video/webm',
+   mov:'video/quicktime'
+  };
+
+  const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+  const path='videos/'+Date.now()+'-'+crypto.randomUUID()+'-'+safe;
+
+  $('status').textContent='正在上传视频：'+file.name;
+
+  const {error}=await supabase.storage.from(BUCKET).upload(path,file,{
+   cacheControl:'3600',
+   upsert:false,
+   contentType:mimeMap[ext]||file.type
+  });
+
+  if(error){
+   alert('视频上传失败：'+error.message);
+  }else{
+   success++;
+  }
+ }
+
+ await loadAllMedia();
+
+ $('status').textContent='已保存 '+success+' 个视频到云端 ♡';
+}
+
+$('videoUploadButton').addEventListener('click',()=>{
+ if(!ownerSession){
+  $('authPanel').style.display='flex';
+  return;
+ }
+ $('videoFiles').click();
+});
+
+$('videoFiles').addEventListener('change',e=>{
+ uploadCloudVideos(e.target.files);
+ e.target.value='';
+});
+
+/* VIDEO SOUND */
+
+$('videoSoundButton').addEventListener('click',async()=>{
+ videoSoundEnabled=!videoSoundEnabled;
+
+ for(const video of videoElements){
+  video.muted=!videoSoundEnabled;
+
+  if(videoSoundEnabled){
+   try{await video.play()}catch(e){}
+  }
+ }
+
+ $('videoSoundButton').textContent=
+  videoSoundEnabled?'视频声音：开':'视频声音：关';
+
+ $('status').textContent=
+  videoSoundEnabled?'视频声音已开启':'视频声音已关闭';
+});
+
 /* RESET CAMERA */
 
 $('reset').addEventListener('click',()=>{
- camera.position.set(0,0,15);
+ const distance=Math.max(15,layoutScale*3.1);
+
+ camera.position.set(0,0,distance);
  controls.target.set(0,0,0);
  controls.update();
 });
 
-/* PHOTO ZOOM */
+/* CLICK TO ENLARGE MEDIA */
 
-renderer.domElement.addEventListener('dblclick',e=>{
+let pointerStart=null;
+
+renderer.domElement.addEventListener('pointerdown',e=>{
+ pointerStart={x:e.clientX,y:e.clientY};
+});
+
+renderer.domElement.addEventListener('pointerup',e=>{
+ if(!pointerStart)return;
+
+ const moved=Math.hypot(
+  e.clientX-pointerStart.x,
+  e.clientY-pointerStart.y
+ );
+
+ pointerStart=null;
+
+ // 拖动镜头时不打开媒体
+ if(moved>8)return;
+
  pointer.x=(e.clientX/innerWidth)*2-1;
  pointer.y=-(e.clientY/innerHeight)*2+1;
 
  raycaster.setFromCamera(pointer,camera);
 
- const hits=raycaster.intersectObjects(photoMeshes);
+ const hits=raycaster.intersectObjects(mediaMeshes,false);
 
- if(hits.length&&hits[0].object.userData.src){
-  $('modalImage').src=hits[0].object.userData.src;
-  $('photoModal').style.display='flex';
+ if(!hits.length)return;
+
+ const item=hits[0].object.userData;
+
+ if(item.kind==='image'){
+  $('modalVideo').pause();
+  $('modalVideo').style.display='none';
+  $('modalImage').style.display='block';
+  $('modalImage').src=item.src;
+ }else{
+  $('modalImage').style.display='none';
+
+  const modalVideo=$('modalVideo');
+  modalVideo.style.display='block';
+  modalVideo.src=item.src;
+  modalVideo.muted=false;
+  modalVideo.currentTime=0;
+  modalVideo.play().catch(()=>{});
  }
+
+ $('mediaModal').style.display='flex';
 });
 
-$('closeModal').addEventListener('click',()=>{
- $('photoModal').style.display='none';
-});
+function closeMediaModal(){
+ $('mediaModal').style.display='none';
 
-$('photoModal').addEventListener('click',e=>{
- if(e.target.id==='photoModal')e.currentTarget.style.display='none';
+ const modalVideo=$('modalVideo');
+ modalVideo.pause();
+ modalVideo.removeAttribute('src');
+ modalVideo.load();
+
+ $('modalImage').removeAttribute('src');
+}
+
+$('closeModal').addEventListener('click',closeMediaModal);
+
+$('mediaModal').addEventListener('click',e=>{
+ if(e.target.id==='mediaModal')closeMediaModal();
 });
 
 /* AUTHENTICATION */
 
 function setAuthUI(session){
  ownerSession=session;
- $('ownerLoginButton').textContent=session?'退出上传账号':'登录上传';
+ $('ownerLoginButton').textContent=
+  session?'退出上传账号':'登录上传';
 }
 
 $('ownerLoginButton').addEventListener('click',async()=>{
@@ -769,7 +1038,7 @@ $('authForm').addEventListener('submit',async e=>{
  e.preventDefault();
 
  const msg=$('authMessage');
- msg.textContent='正在登录…';
+ msg.textContent='正在登录……';
 
  const {data,error}=await supabase.auth.signInWithPassword({
   email:$('ownerEmail').value.trim(),
@@ -787,155 +1056,65 @@ $('authForm').addEventListener('submit',async e=>{
  $('ownerPassword').value='';
 
  await Promise.all([
-  loadCloudPhotos(),
-  loadCloudMusic(),
-  loadCloudVideo()
+  loadAllMedia(),
+  loadCloudMusic()
  ]);
-});
-
-supabase.auth.getSession().then(({data})=>{
- setAuthUI(data.session);
 });
 
 supabase.auth.onAuthStateChange((_event,session)=>{
  setAuthUI(session);
 });
 
-/* CLOUD VIDEO */
-
-async function loadCloudVideo(){
- const {data,error}=await supabase.storage.from(BUCKET).list('videos',{
-  limit:1000,
-  sortBy:{column:'created_at',order:'desc'}
- });
-
- if(error){
-  console.warn('读取视频失败',error.message);
-  return;
- }
-
- const videos=(data||[]).filter(x=>
-  x.name&&!x.name.startsWith('.')&&/\.(mp4|webm|mov)$/i.test(x.name)
- );
-
- if(!videos.length)return;
-
- const latest=videos[0];
- const path='videos/'+latest.name;
-
- if(path===loadedVideoPath)return;
-
- loadedVideoPath=path;
-
- const {data:pub}=supabase.storage.from(BUCKET).getPublicUrl(path);
-
- cloudVideo.src=pub.publicUrl;
- cloudVideo.muted=!videoSoundEnabled;
- cloudVideo.load();
-
- cloudVideo.play().catch(()=>{
-  cloudVideo.muted=true;
-  videoSoundEnabled=false;
-  $('videoSoundButton').textContent='视频声音：点击开启';
- });
-}
-
-/* UPLOAD VIDEOS */
-
-async function uploadCloudVideos(files){
- if(!ownerSession){
-  $('authPanel').style.display='flex';
-  return;
- }
-
- const selected=[...files].filter(f=>
-  ['video/mp4','video/webm','video/quicktime'].includes(f.type)
- );
-
- if(!selected.length){
-  alert('请选择 MP4、WEBM 或 MOV 视频。');
-  return;
- }
-
- for(const file of selected){
-
-  if(file.size>100*1024*1024){
-   alert(file.name+' 超过100MB，请压缩后再上传。');
-   continue;
-  }
-
-  const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
-  const path='videos/'+Date.now()+'-'+crypto.randomUUID()+'-'+safe;
-
-  $('status').textContent='正在上传：'+file.name;
-
-  const {error}=await supabase.storage.from(BUCKET).upload(path,file,{
-   cacheControl:'3600',
-   upsert:false,
-   contentType:file.type
-  });
-
-  if(error)alert('上传失败：'+error.message);
- }
-
- loadedVideoPath='';
- await loadCloudVideo();
-
- $('status').textContent='视频已保存到云端 ♡';
-}
-
-$('videoUploadButton').addEventListener('click',()=>{
- if(!ownerSession){
-  $('authPanel').style.display='flex';
-  return;
- }
-
- $('videoFiles').click();
-});
-
-$('videoFiles').addEventListener('change',e=>{
- uploadCloudVideos(e.target.files);
- e.target.value='';
-});
-
-/* VIDEO SOUND */
-
-$('videoSoundButton').addEventListener('click',async()=>{
- if(!cloudVideo.src){
-  $('status').textContent='目前还没有云端视频';
-  return;
- }
-
- videoSoundEnabled=!videoSoundEnabled;
- cloudVideo.muted=!videoSoundEnabled;
-
- if(videoSoundEnabled){
-  try{
-   await cloudVideo.play();
-   $('videoSoundButton').textContent='视频声音：开';
-  }catch(e){
-   videoSoundEnabled=false;
-   cloudVideo.muted=true;
-   $('videoSoundButton').textContent='视频声音：关';
-  }
- }else{
-  $('videoSoundButton').textContent='视频声音：关';
- }
-});
+const {data:sessionData}=await supabase.auth.getSession();
+setAuthUI(sessionData.session);
 
 /* INITIAL LOAD */
 
-supabase.auth.getSession().then(({data})=>{
- setAuthUI(data.session);
-});
-
-loadCloudVideo();
-loadCloudPhotos();
-loadCloudMusic();
+await Promise.all([
+ loadAllMedia(),
+ loadCloudMusic()
+]);
 
 /* ANIMATION */
 
 const clock=new THREE.Clock();
+
+function animatePhotoPhase(now){
+ if(photoPhase==='idle'||!mediaMeshes.length)return;
+
+ const elapsed=now-phaseStart;
+
+ if(photoPhase==='floatIn'){
+  let allDone=true;
+
+  mediaMeshes.forEach((mesh,i)=>{
+   const delay=i*.025;
+   const k=THREE.MathUtils.clamp((elapsed-delay)/1.1,0,1);
+   const ease=1-Math.pow(1-k,3);
+
+   mesh.position.lerpVectors(
+    mesh.userData.from,
+    mesh.userData.target,
+    ease
+   );
+
+   mesh.scale.setScalar(
+    THREE.MathUtils.lerp(
+     mesh.userData.startScale||.001,
+     1,
+     ease
+    )
+   );
+
+   if(k<1)allDone=false;
+  });
+
+  if(allDone){
+   photoPhase='done';
+   $('status').textContent='TWO HEARTS · ONE UNIVERSE';
+  }
+ }
+}
 
 function tick(){
  requestAnimationFrame(tick);
@@ -956,9 +1135,6 @@ function tick(){
  bgGroup.rotation.y=Math.sin(t*.045)*.035;
  bgGroup.rotation.x=Math.sin(t*.035)*.02;
 
- videoMesh.rotation.y=Math.sin(t*.35)*.045;
- videoMesh.position.y=-.12+Math.sin(t*1.1)*.025;
-
  animatePhotoPhase(t);
 
  controls.update();
@@ -974,7 +1150,6 @@ addEventListener('resize',()=>{
  camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);
 });
-
 </script>
 </body>
 </html>
