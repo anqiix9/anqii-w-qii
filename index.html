@@ -333,18 +333,23 @@ let layoutScale=3.5;
 const raycaster=new THREE.Raycaster();
 const pointer=new THREE.Vector2();
 
+
 /* HEART SHAPE GRID */
 
 const heartPolygon=[];
 
-for(let i=0;i<240;i++){
- heartPolygon.push(makeHeartPoint(i/240*Math.PI*2,1));
+for(let i=0;i<360;i++){
+ heartPolygon.push(
+  makeHeartPoint(i/360*Math.PI*2,1)
+ );
 }
 
 function pointInHeart(x,y){
  let inside=false;
 
- for(let i=0,j=heartPolygon.length-1;i<heartPolygon.length;j=i++){
+ for(let i=0,j=heartPolygon.length-1;
+     i<heartPolygon.length;j=i++){
+
   const a=heartPolygon[i];
   const b=heartPolygon[j];
 
@@ -365,15 +370,15 @@ function generateHeartSlots(count){
  let scale=3.5;
  let slots=[];
 
- // 自动扩大爱心，而不是缩小照片
  while(slots.length<count && scale<100){
   slots=[];
 
   const stepX=gapX/scale;
   const stepY=gapY/scale;
 
-  for(let y=.83;y>=-.85;y-=stepY){
+  for(let y=.82;y>=-1.10;y-=stepY){
    for(let x=-1.03;x<=1.03;x+=stepX){
+
     if(pointInHeart(x,y)){
      slots.push({
       x:x*scale,
@@ -383,19 +388,33 @@ function generateHeartSlots(count){
    }
   }
 
-  scale+=.35;
+  if(slots.length<count)scale+=.25;
  }
 
- layoutScale=scale-.35;
+ layoutScale=scale;
 
- // 由上至下排列，保持爱心轮廓
  slots.sort((a,b)=>{
-  if(Math.abs(a.y-b.y)>.001)return b.y-a.y;
+  if(Math.abs(a.y-b.y)>.001)
+   return b.y-a.y;
   return a.x-b.x;
  });
 
+ // 均匀分布整颗爱心
+ if(slots.length>count && count>1){
+  const all=slots;
+
+  slots=Array.from({length:count},(_,i)=>{
+   return all[
+    Math.round(i*(all.length-1)/(count-1))
+   ];
+  });
+ }
+
  return slots.slice(0,count);
 }
+
+/* CREATE MEDIA CARD */
+
 
 /* CREATE MEDIA CARD */
 
