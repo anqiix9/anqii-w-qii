@@ -79,58 +79,6 @@ canvas{display:block;width:100%;height:100%}
  max-width:92vw;max-height:84vh;
  width:auto;height:auto;object-fit:contain;
 }
-
-/* PHOTO WALL */
-#photoWall{
- position:fixed;inset:0;z-index:20;
- display:none;opacity:0;
- overflow-y:auto;overflow-x:hidden;
- background:#000;padding:65px 12px 40px;
- transition:opacity 2s;
- -webkit-overflow-scrolling:touch;
- overscroll-behavior:contain;
-}
-#photoWall .wall-title{
- text-align:center;font-size:15px;
- letter-spacing:.25em;color:#e8dff0;
- margin:0 0 10px;font-weight:400;
-}
-#photoWall .wall-subtitle{
- text-align:center;font-size:10px;
- letter-spacing:.2em;color:#888;
- margin-bottom:30px;
-}
-#photoWall .wall-grid{
- display:grid;
- grid-template-columns:repeat(2,minmax(0,1fr));
- gap:9px;max-width:1000px;margin:0 auto;
- align-items:start;
-}
-#photoWall .wall-item{
- width:100%;overflow:hidden;
- border:1px solid #ffffff20;
- border-radius:5px;background:#111;
-}
-#photoWall .wall-item img,
-#photoWall .wall-item video{
- display:block;width:100%;height:auto;
- max-height:420px;object-fit:contain;
- background:#080808;
-}
-#photoWall .wall-end{
- text-align:center;padding:45px 0 25px;
- font-size:11px;letter-spacing:.3em;color:#aaa;
-}
-@media(min-width:700px){
- #photoWall .wall-grid{
-  grid-template-columns:repeat(4,minmax(0,1fr));
-  gap:14px;
- }
-}
-@media(max-width:380px){
- #photoWall{padding-left:8px;padding-right:8px}
- #photoWall .wall-grid{gap:6px}
-}
 </style>
 </head>
 
@@ -151,13 +99,6 @@ canvas{display:block;width:100%;height:100%}
 </div>
 
 <div id="ending">TWO HEARTS · ONE UNIVERSE</div>
-
-<div id="photoWall">
- <h2 class="wall-title">TWO HEARTS · ONE UNIVERSE</h2>
- <div class="wall-subtitle">EVERY MEMORY MATTERS ♡</div>
- <div class="wall-grid" id="wallGrid"></div>
- <div class="wall-end">FOREVER IN OUR MEMORIES ♡</div>
-</div>
 
 <div id="mediaModal">
  <img id="modalImage" alt="回忆照片" style="display:none">
@@ -213,7 +154,7 @@ mount.appendChild(renderer.domElement);
 const controls=new OrbitControls(camera,renderer.domElement);
 controls.enableDamping=true;
 controls.dampingFactor=.055;
-controls.minDistance=5;
+controls.minDistance=4;
 controls.maxDistance=120;
 controls.enablePan=false;
 controls.autoRotate=true;
@@ -328,21 +269,19 @@ const loadedPaths=new Set();
 
 let layoutScale=3.5;
 let entered=false;
-let photoPhase='idle';
+let photoPhase='idle'; // 'idle' | 'spotlight' | 'free'
 let phaseStart=0;
 let mediaLoaded=false;
 let musicLoaded=false;
-let wallCreated=false;
 
 const raycaster=new THREE.Raycaster();
 const pointer=new THREE.Vector2();
 
-/* 时间参数（可根据需要微调） */
-const FADE_IN_TIME=1.8;   // 中间渐显时间
-const HOLD_TIME=2.5;      // 中间停留时间
-const RETURN_TIME=2.2;    // 回到爱心位置的时间
-const PHOTO_CYCLE=FADE_IN_TIME+HOLD_TIME+RETURN_TIME; // 6.5秒一张
-const FINAL_HOLD=2.5;     // 全部拼成爱心后停留时间
+/* 时间参数 */
+const FADE_IN_TIME=1.8;
+const HOLD_TIME=2.5;
+const RETURN_TIME=2.2;
+const PHOTO_CYCLE=FADE_IN_TIME+HOLD_TIME+RETURN_TIME;
 
 /* HEART LAYOUT */
 
@@ -401,7 +340,6 @@ function createMediaCard(item){
 
  const geometry=new THREE.PlaneGeometry(width,height);
 
- // 开启 transparent 和 opacity 以支持渐显
  const material=new THREE.MeshBasicMaterial({
   map:item.texture,
   side:THREE.DoubleSide,
@@ -416,16 +354,15 @@ function createMediaCard(item){
   src:item.url,
   kind:item.kind,
   video:item.videoElement||null,
-  target:null,from:null,width,height
+  target:null,
+  baseRotY:0,
+  floatPhase:Math.random()*Math.PI*2,
+  width,
+  height
  };
 
- mesh.position.set(
-  (Math.random()-.5)*12,
-  (Math.random()-.5)*9,
-  (Math.random()-.5)*4
- );
-
- mesh.scale.setScalar(.001);
+ mesh.position.set(0,0,1.6);
+ mesh.scale.setScalar(1);
  mesh.visible=false;
 
  photoGroup.add(mesh);
@@ -449,19 +386,20 @@ function arrangeMedia(){
  mediaMeshes.forEach((mesh,i)=>{
   const slot=slots[i];
 
-  mesh.userData.from=mesh.position.clone();
-
   const nx=slot.x/layoutScale;
   const ny=slot.y/layoutScale;
-  const depth=.55-.42*(nx*nx+ny*ny);
+  // 中心凸出、边缘略后收，并交错前后层，形成 3D 爱心弧度
+  const radial=Math.min(1,Math.sqrt(nx*nx+ny*ny));
+  const layerOffset=((i%3)-1)*.28;
+  const z=.95*(1-radial*.75)+layerOffset;
 
-  mesh.userData.target=new THREE.Vector3(
-   slot.x,slot.y,depth+(i%3)*.012
-  );
+  mesh.userData.target=new THREE.Vector3(slot.x,slot.y,z);
+  mesh.userData.baseRotY=nx*.28;
 
   mesh.visible=false;
   mesh.material.opacity=0;
   mesh.scale.setScalar(1);
+  mesh.rotation.set(0,0,0);
   mesh.position.copy(mesh.userData.target);
  });
 
@@ -692,86 +630,72 @@ function smoothEase(x){
  return x*x*(3-2*x);
 }
 
-/* CREATE FINAL PHOTO WALL */
+/* ENTER FREE 3D EXPLORE MODE */
 
-function createPhotoWall(){
- if(wallCreated)return;
- wallCreated=true;
+function enterFreeExploreMode(){
+ if(photoPhase==='free')return;
+ photoPhase='free';
 
- const grid=$('wallGrid');
-
- mediaMeshes.forEach((mesh,index)=>{
-  const item=mesh.userData;
-  const card=document.createElement('div');
-  card.className='wall-item';
-
-  if(item.kind==='image'){
-   const img=document.createElement('img');
-   img.src=item.src;
-   img.loading='lazy';
-   img.alt='Memory '+(index+1);
-   card.appendChild(img);
-  }else{
-   const video=document.createElement('video');
-   video.src=item.src;
-   video.controls=true;
-   video.playsInline=true;
-   video.loop=true;
-   video.muted=true;
-   video.preload='metadata';
-   card.appendChild(video);
-  }
-
-  grid.appendChild(card);
+ mediaMeshes.forEach(mesh=>{
+  mesh.visible=true;
+  mesh.material.opacity=1;
+  mesh.position.copy(mesh.userData.target);
+  mesh.scale.setScalar(1);
+  mesh.rotation.set(0,mesh.userData.baseRotY,0);
  });
 
- $('photoWall').style.display='block';
-
- requestAnimationFrame(()=>{
-  $('photoWall').style.opacity='1';
- });
+ controls.enabled=true;
+ controls.autoRotate=true;
+ controls.autoRotateSpeed=.25;
+ $('ending').style.opacity='1';
 }
 
 /* CINEMATIC SEQUENCE */
 
-function animatePhotoPhase(now){
+function animatePhotoPhase(now,clockTime){
 
- if(photoPhase!=='spotlight'||!mediaMeshes.length)return;
+ if(!mediaMeshes.length)return;
+
+ /* 自由拖动阶段：照片留在 3D 爱心位置随粒子轻微呼吸起伏 */
+ if(photoPhase==='free'){
+  mediaMeshes.forEach(mesh=>{
+   const tPos=mesh.userData.target;
+   const p=mesh.userData.floatPhase;
+   mesh.position.set(
+    tPos.x,
+    tPos.y+Math.sin(clockTime*1.2+p)*.035,
+    tPos.z+Math.cos(clockTime*1.0+p)*.05
+   );
+   mesh.rotation.y=
+    mesh.userData.baseRotY+Math.sin(clockTime*.8+p)*.05;
+  });
+  return;
+ }
+
+ if(photoPhase!=='spotlight')return;
 
  const elapsed=now-phaseStart;
  const totalDuration=mediaMeshes.length*PHOTO_CYCLE;
 
- /* 所有照片都播放并挂回爱心位置后，停留一小会再显示照片墙 */
- if(elapsed>=totalDuration+FINAL_HOLD){
-  photoPhase='wall';
-  createPhotoWall();
-  return;
- }
-
- /* 正在最后停留阶段：保持所有照片显示在爱心位置 */
  if(elapsed>=totalDuration){
-  mediaMeshes.forEach(mesh=>{
-   mesh.visible=true;
-   mesh.material.opacity=1;
-   mesh.position.copy(mesh.userData.target);
-   mesh.scale.setScalar(1);
-  });
+  enterFreeExploreMode();
   return;
  }
 
  const currentIndex=Math.floor(elapsed/PHOTO_CYCLE);
  const localTime=elapsed-currentIndex*PHOTO_CYCLE;
 
- /* 1. 已经展示完的照片：固定挂在各自的爱心位置上 */
+ /* 1. 已展示完的照片：固定挂在各自的 3D 爱心位置 */
  for(let i=0;i<currentIndex;i++){
   const m=mediaMeshes[i];
   m.visible=true;
   m.material.opacity=1;
   m.position.copy(m.userData.target);
   m.scale.setScalar(1);
+  m.rotation.set(0,m.userData.baseRotY,0);
  }
 
- /* 2. 还没轮到的照片：保持隐藏 */
+ /* 2. 未轮到的照片：保持隐藏 */
  for(let i=currentIndex+1;i<mediaMeshes.length;i++){
   const m=mediaMeshes[i];
   m.visible=false;
@@ -783,13 +707,11 @@ function animatePhotoPhase(now){
  if(!mesh)return;
 
  mesh.visible=true;
+ mesh.rotation.set(0,0,0);
 
  const targetHeartPos=mesh.userData.target;
-
- // 放在粒子爱心稍微靠前一点的正中央
  const centerPosition=new THREE.Vector3(0,0,1.6);
 
- // 目标大小：大概和粒子爱心一样大（粒子爱心宽高约 3.8 左右）
  const maxHeartBox=3.6;
  const targetScale=Math.min(
   maxHeartBox/mesh.userData.width,
@@ -809,7 +731,7 @@ function animatePhotoPhase(now){
   mesh.material.opacity=1;
   mesh.scale.setScalar(targetScale);
  }
- /* 阶段 C：平滑飞回爱心阵列中各自的位置，并挂在那里 */
+ /* 阶段 C：平滑飞回 3D 爱心阵列中各自的位置 */
  else{
   const k=smoothEase(
    (localTime-FADE_IN_TIME-HOLD_TIME)/RETURN_TIME
@@ -819,6 +741,7 @@ function animatePhotoPhase(now){
   mesh.scale.setScalar(
    THREE.MathUtils.lerp(targetScale,1,k)
   );
+  mesh.rotation.y=THREE.MathUtils.lerp(0,mesh.userData.baseRotY,k);
  }
 
 }
@@ -834,17 +757,13 @@ renderer.domElement.addEventListener('pointerdown',e=>{
 renderer.domElement.addEventListener('pointerup',e=>{
  if(!pointerStart||!entered)return;
 
- if(photoPhase==='spotlight'||photoPhase==='wall'){
-  pointerStart=null;
-  return;
- }
-
  const moved=Math.hypot(
   e.clientX-pointerStart.x,
   e.clientY-pointerStart.y
  );
 
  pointerStart=null;
+ // 拖动旋转时不触发点击查看
  if(moved>8)return;
 
  pointer.x=e.clientX/innerWidth*2-1;
@@ -852,7 +771,8 @@ renderer.domElement.addEventListener('pointerup',e=>{
 
  raycaster.setFromCamera(pointer,camera);
 
- const hits=raycaster.intersectObjects(mediaMeshes,false);
+ const visibleMeshes=mediaMeshes.filter(m=>m.visible);
+ const hits=raycaster.intersectObjects(visibleMeshes,false);
  if(!hits.length)return;
 
  const item=hits[0].object.userData;
@@ -917,7 +837,7 @@ function tick(){
  bgGroup.rotation.y=Math.sin(t*.045)*.035;
  bgGroup.rotation.x=Math.sin(t*.035)*.02;
 
- animatePhotoPhase(performance.now()/1000);
+ animatePhotoPhase(performance.now()/1000,t);
 
  controls.update();
  renderer.render(scene,camera);
