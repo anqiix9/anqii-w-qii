@@ -16,32 +16,6 @@ html,body{
 #scene{position:fixed;inset:0}
 canvas{display:block;width:100%;height:100%}
 
-/* INTRO */
-#intro{
- position:fixed;inset:0;z-index:10;
- display:flex;align-items:center;justify-content:center;
- background:#000;transition:opacity 1.5s;
-}
-.intro-inner{text-align:center;padding:25px}
-.intro-inner h1{
- font-size:clamp(27px,6vw,48px);
- font-weight:400;letter-spacing:.13em;
- margin:0 0 15px;color:#eee8f4;
-}
-.intro-inner p{
- font-size:12px;letter-spacing:.28em;
- color:#aaa2b2;margin:0 0 38px;
-}
-#enter{
- border:1px solid #888;background:transparent;
- color:#eee;padding:14px 32px;
- border-radius:99px;letter-spacing:.18em;
- font:inherit;font-size:12px;
- transition:all .4s;cursor:pointer;
-}
-#enter:active{background:#ffffff18}
-#enter:disabled{opacity:.3}
-
 /* HIDE VISITOR CONTROLS */
 #uploadbar,#tools,#videoTools,
 #status,#hint,#mediaModal button,
@@ -62,7 +36,7 @@ canvas{display:block;width:100%;height:100%}
 #ending{
  position:fixed;left:0;right:0;bottom:10%;
  text-align:center;z-index:3;
- opacity:0;pointer-events:none;
+ opacity:1;pointer-events:none;
  transition:opacity 2s;
  letter-spacing:.2em;color:#ddd;
  font-size:13px;
@@ -88,14 +62,6 @@ canvas{display:block;width:100%;height:100%}
 
 <div id="topline">
  <strong>TWO HEARTS · ONE UNIVERSE</strong>
-</div>
-
-<div id="intro">
- <div class="intro-inner">
-  <h1>8 Years Together</h1>
-  <p>TWO HEARTS · ONE STORY</p>
-  <button id="enter" disabled>TAP TO ENTER ♡</button>
- </div>
 </div>
 
 <div id="ending">TWO HEARTS · ONE UNIVERSE</div>
@@ -158,7 +124,7 @@ controls.minDistance=4;
 controls.maxDistance=120;
 controls.enablePan=false;
 controls.autoRotate=true;
-controls.autoRotateSpeed=.22;
+controls.autoRotateSpeed=.25;
 
 scene.add(new THREE.AmbientLight(0xffffff,.85));
 
@@ -268,20 +234,12 @@ const mediaMeshes=[];
 const loadedPaths=new Set();
 
 let layoutScale=3.5;
-let entered=false;
-let photoPhase='idle'; // 'idle' | 'spotlight' | 'free'
-let phaseStart=0;
 let mediaLoaded=false;
 let musicLoaded=false;
+let musicStarted=false;
 
 const raycaster=new THREE.Raycaster();
 const pointer=new THREE.Vector2();
-
-/* 时间参数 */
-const FADE_IN_TIME=1.8;
-const HOLD_TIME=2.5;
-const RETURN_TIME=2.2;
-const PHOTO_CYCLE=FADE_IN_TIME+HOLD_TIME+RETURN_TIME;
 
 /* HEART LAYOUT */
 
@@ -344,7 +302,7 @@ function createMediaCard(item){
   map:item.texture,
   side:THREE.DoubleSide,
   transparent:true,
-  opacity:0,
+  opacity:1,
   depthWrite:true
  });
 
@@ -361,17 +319,14 @@ function createMediaCard(item){
   height
  };
 
- mesh.position.set(0,0,1.6);
- mesh.scale.setScalar(1);
- mesh.visible=false;
-
+ mesh.visible=true;
  photoGroup.add(mesh);
  mediaMeshes.push(mesh);
 
  return mesh;
 }
 
-/* ARRANGE HEART */
+/* ARRANGE 3D HEART DIRECTLY */
 
 function arrangeMedia(){
  if(!mediaMeshes.length)return;
@@ -388,7 +343,6 @@ function arrangeMedia(){
 
   const nx=slot.x/layoutScale;
   const ny=slot.y/layoutScale;
-  // 中心凸出、边缘略后收，并交错前后层，形成 3D 爱心弧度
   const radial=Math.min(1,Math.sqrt(nx*nx+ny*ny));
   const layerOffset=((i%3)-1)*.28;
   const z=.95*(1-radial*.75)+layerOffset;
@@ -396,18 +350,15 @@ function arrangeMedia(){
   mesh.userData.target=new THREE.Vector3(slot.x,slot.y,z);
   mesh.userData.baseRotY=nx*.28;
 
-  mesh.visible=false;
-  mesh.material.opacity=0;
+  mesh.visible=true;
+  mesh.material.opacity=1;
   mesh.scale.setScalar(1);
-  mesh.rotation.set(0,0,0);
+  mesh.rotation.set(0,mesh.userData.baseRotY,0);
   mesh.position.copy(mesh.userData.target);
  });
 
- photoPhase='spotlight';
- phaseStart=performance.now()/1000;
-
- controls.autoRotate=false;
- controls.enabled=false;
+ controls.enabled=true;
+ controls.autoRotate=true;
 }
 
 /* LOAD PHOTO */
@@ -579,171 +530,50 @@ async function loadCloudMusic(){
  checkReady();
 }
 
+async function tryPlayMusic(){
+ if(musicStarted)return;
+ const musicVideo=$('musicVideo');
+ const audio=$('audio');
+ const active=musicVideo.src?musicVideo:audio;
+ if(!active.src)return;
+
+ active.volume=.75;
+ active.muted=false;
+ try{
+  await active.play();
+  musicStarted=true;
+ }catch(_){}
+}
+
 /* READY */
 
 function checkReady(){
  if(!mediaLoaded||!musicLoaded)return;
-
- $('enter').disabled=false;
- $('enter').textContent='TAP TO ENTER ♡';
+ arrangeMedia();
+ tryPlayMusic();
 }
 
-/* ENTER */
+addEventListener('pointerdown',()=>{
+ if(!musicStarted)tryPlayMusic();
+},{passive:true});
 
-$('enter').addEventListener('click',async()=>{
- if(entered)return;
- entered=true;
+/* 3D HEART BREATHING */
 
- $('enter').disabled=true;
-
- const musicVideo=$('musicVideo');
- const audio=$('audio');
- const active=musicVideo.src?musicVideo:audio;
-
- if(active.src){
-  active.volume=.75;
-  active.muted=false;
-
-  try{
-   await active.play();
-  }catch(error){
-   console.warn('Music playback blocked:',error);
-  }
- }
-
- $('intro').style.opacity='0';
-
- setTimeout(()=>{
-  $('intro').style.display='none';
- },1500);
-
- if(mediaMeshes.length){
-  arrangeMedia();
- }else{
-  $('ending').style.opacity='1';
- }
-});
-
-/* SMOOTH ANIMATION */
-
-function smoothEase(x){
- return x*x*(3-2*x);
-}
-
-/* ENTER FREE 3D EXPLORE MODE */
-
-function enterFreeExploreMode(){
- if(photoPhase==='free')return;
- photoPhase='free';
-
- mediaMeshes.forEach(mesh=>{
-  mesh.visible=true;
-  mesh.material.opacity=1;
-  mesh.position.copy(mesh.userData.target);
-  mesh.scale.setScalar(1);
-  mesh.rotation.set(0,mesh.userData.baseRotY,0);
- });
-
- controls.enabled=true;
- controls.autoRotate=true;
- controls.autoRotateSpeed=.25;
- $('ending').style.opacity='1';
-}
-
-/* CINEMATIC SEQUENCE */
-
-function animatePhotoPhase(now,clockTime){
-
+function animate3DHeart(clockTime){
  if(!mediaMeshes.length)return;
 
- /* 自由拖动阶段：照片留在 3D 爱心位置随粒子轻微呼吸起伏 */
- if(photoPhase==='free'){
-  mediaMeshes.forEach(mesh=>{
-   const tPos=mesh.userData.target;
-   const p=mesh.userData.floatPhase;
-   mesh.position.set(
-    tPos.x,
-    tPos.y+Math.sin(clockTime*1.2+p)*.035,
-    tPos.z+Math.cos(clockTime*1.0+p)*.05
-   );
-   mesh.rotation.y=
-    mesh.userData.baseRotY+Math.sin(clockTime*.8+p)*.05;
-  });
-  return;
- }
-
- if(photoPhase!=='spotlight')return;
-
- const elapsed=now-phaseStart;
- const totalDuration=mediaMeshes.length*PHOTO_CYCLE;
-
- if(elapsed>=totalDuration){
-  enterFreeExploreMode();
-  return;
- }
-
- const currentIndex=Math.floor(elapsed/PHOTO_CYCLE);
- const localTime=elapsed-currentIndex*PHOTO_CYCLE;
-
- /* 1. 已展示完的照片：固定挂在各自的 3D 爱心位置 */
- for(let i=0;i<currentIndex;i++){
-  const m=mediaMeshes[i];
-  m.visible=true;
-  m.material.opacity=1;
-  m.position.copy(m.userData.target);
-  m.scale.setScalar(1);
-  m.rotation.set(0,m.userData.baseRotY,0);
- }
-
- /* 2. 未轮到的照片：保持隐藏 */
- for(let i=currentIndex+1;i<mediaMeshes.length;i++){
-  const m=mediaMeshes[i];
-  m.visible=false;
-  m.material.opacity=0;
- }
-
- /* 3. 当前正在展示的照片 */
- const mesh=mediaMeshes[currentIndex];
- if(!mesh)return;
-
- mesh.visible=true;
- mesh.rotation.set(0,0,0);
-
- const targetHeartPos=mesh.userData.target;
- const centerPosition=new THREE.Vector3(0,0,1.6);
-
- const maxHeartBox=3.6;
- const targetScale=Math.min(
-  maxHeartBox/mesh.userData.width,
-  maxHeartBox/mesh.userData.height
- );
-
- /* 阶段 A：在正中间柔和渐显 */
- if(localTime<FADE_IN_TIME){
-  const k=smoothEase(localTime/FADE_IN_TIME);
-  mesh.position.copy(centerPosition);
-  mesh.material.opacity=k;
-  mesh.scale.setScalar(targetScale*(0.92+0.08*k));
- }
- /* 阶段 B：在正中间停留展示 */
- else if(localTime<FADE_IN_TIME+HOLD_TIME){
-  mesh.position.copy(centerPosition);
-  mesh.material.opacity=1;
-  mesh.scale.setScalar(targetScale);
- }
- /* 阶段 C：平滑飞回 3D 爱心阵列中各自的位置 */
- else{
-  const k=smoothEase(
-   (localTime-FADE_IN_TIME-HOLD_TIME)/RETURN_TIME
+ mediaMeshes.forEach(mesh=>{
+  if(!mesh.userData.target)return;
+  const tPos=mesh.userData.target;
+  const p=mesh.userData.floatPhase;
+  mesh.position.set(
+   tPos.x,
+   tPos.y+Math.sin(clockTime*1.2+p)*.035,
+   tPos.z+Math.cos(clockTime*1.0+p)*.05
   );
-  mesh.material.opacity=1;
-  mesh.position.lerpVectors(centerPosition,targetHeartPos,k);
-  mesh.scale.setScalar(
-   THREE.MathUtils.lerp(targetScale,1,k)
-  );
-  mesh.rotation.y=THREE.MathUtils.lerp(0,mesh.userData.baseRotY,k);
- }
-
+  mesh.rotation.y=
+   mesh.userData.baseRotY+Math.sin(clockTime*.8+p)*.05;
+ });
 }
 
 /* CLICK PHOTO TO ENLARGE */
@@ -755,7 +585,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{
 });
 
 renderer.domElement.addEventListener('pointerup',e=>{
- if(!pointerStart||!entered)return;
+ if(!pointerStart)return;
 
  const moved=Math.hypot(
   e.clientX-pointerStart.x,
@@ -763,7 +593,6 @@ renderer.domElement.addEventListener('pointerup',e=>{
  );
 
  pointerStart=null;
- // 拖动旋转时不触发点击查看
  if(moved>8)return;
 
  pointer.x=e.clientX/innerWidth*2-1;
@@ -837,7 +666,7 @@ function tick(){
  bgGroup.rotation.y=Math.sin(t*.045)*.035;
  bgGroup.rotation.x=Math.sin(t*.035)*.02;
 
- animatePhotoPhase(performance.now()/1000,t);
+ animate3DHeart(t);
 
  controls.update();
  renderer.render(scene,camera);
