@@ -344,76 +344,52 @@ for(let i=0;i<360;i++){
  );
 }
 
+/* SOLID HEART PHOTO LAYOUT */
+
 function pointInHeart(x,y){
- let inside=false;
-
- for(let i=0,j=heartPolygon.length-1;
-     i<heartPolygon.length;j=i++){
-
-  const a=heartPolygon[i];
-  const b=heartPolygon[j];
-
-  const cross=
-   ((a.y>y)!==(b.y>y)) &&
-   (x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x);
-
-  if(cross)inside=!inside;
- }
-
- return inside;
+ const q=x*x+y*y-1;
+ return q*q*q-x*x*y*y*y<=0;
 }
 
 function generateHeartSlots(count){
  const gapX=1.52;
  const gapY=1.98;
-
  let scale=3.5;
  let slots=[];
 
- while(slots.length<count && scale<100){
+ while(scale<=100){
   slots=[];
-
   const stepX=gapX/scale;
   const stepY=gapY/scale;
 
-  for(let y=.82;y>=-1.10;y-=stepY){
-   for(let x=-1.03;x<=1.03;x+=stepX){
-
+  for(let y=1.08;y>=-1.28;y-=stepY){
+   for(let x=-1.22;x<=1.22;x+=stepX){
     if(pointInHeart(x,y)){
-     slots.push({
-      x:x*scale,
-      y:y*scale
-     });
+     slots.push({x:x*scale,y:y*scale});
     }
    }
   }
 
-  if(slots.length<count)scale+=.25;
+  if(slots.length>=count)break;
+  scale+=.2;
  }
 
  layoutScale=scale;
 
  slots.sort((a,b)=>{
-  if(Math.abs(a.y-b.y)>.001)
-   return b.y-a.y;
+  if(Math.abs(a.y-b.y)>.001)return b.y-a.y;
   return a.x-b.x;
  });
 
- // 均匀分布整颗爱心
  if(slots.length>count && count>1){
   const all=slots;
-
   slots=Array.from({length:count},(_,i)=>{
-   return all[
-    Math.round(i*(all.length-1)/(count-1))
-   ];
+   return all[Math.round(i*(all.length-1)/(count-1))];
   });
  }
 
  return slots.slice(0,count);
 }
-
-/* CREATE MEDIA CARD */
 
 
 /* CREATE MEDIA CARD */
