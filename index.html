@@ -364,4 +364,582 @@ function generateHeartSlots(count){
   const stepY=gapY/scale;
 
   for(let y=1.08;y>=-1.28;y-=stepY){
-   for(let x=-1.22;x<=1.
+   for(let x=-1.22;x<=1.22;x+=stepX){
+    if(pointInHeart(x,y)){
+     slots.push({x:x*scale,y:y*scale});
+    }
+   }
+  }
+
+  if(slots.length>=count)break;
+  scale+=.2;
+ }
+
+ layoutScale=scale;
+
+ slots.sort((a,b)=>{
+  if(Math.abs(a.y-b.y)>.001)return b.y-a.y;
+  return a.x-b.x;
+ });
+
+ if(slots.length>count&&count>1){
+  const all=slots;
+  slots=Array.from({length:count},(_,i)=>
+   all[Math.round(i*(all.length-1)/(count-1))]
+  );
+ }
+
+ return slots.slice(0,count);
+}
+
+/* CREATE MEDIA CARD */
+
+function createMediaCard(item){
+ const width=1.32;
+ const ratio=item.width/Math.max(1,item.height);
+ const height=width/ratio;
+
+ const geometry=new THREE.PlaneGeometry(width,height);
+
+ // 开启 transparent 和 opacity 以支持渐显
+ const material=new THREE.MeshBasicMaterial({
+  map:item.texture,
+  side:THREE.DoubleSide,
+  transparent:true,
+  opacity:0,
+  depthWrite:true
+ });
+
+ const mesh=new THREE.Mesh(geometry,material);
+
+ mesh.userData={
+  src:item.url,
+  kind:item.kind,
+  video:item.videoElement||null,
+  target:null,from:null,width,height
+ };
+
+ mesh.position.set(
+  (Math.random()-.5)*12,
+  (Math.random()-.5)*9,
+  (Math.random()-.5)*4
+ );
+
+ mesh.scale.setScalar(.001);
+ mesh.visible=false;
+
+ photoGroup.add(mesh);
+ mediaMeshes.push(mesh);
+
+ return mesh;
+}
+
+/* ARRANGE HEART */
+
+function arrangeMedia(){
+ if(!mediaMeshes.length)return;
+
+ const slots=generateHeartSlots(mediaMeshes.length);
+ const distance=Math.max(15,layoutScale*3.1);
+
+ camera.position.set(0,0,distance);
+ controls.target.set(0,0,0);
+ controls.update();
+
+ mediaMeshes.forEach((mesh,i)=>{
+  const slot=slots[i];
+
+  mesh.userData.from=mesh.position.clone();
+
+  const nx=slot.x/layoutScale;
+  const ny=slot.y/layoutScale;
+  const depth=.55-.42*(nx*nx+ny*ny);
+
+  mesh.userData.target=new THREE.Vector3(
+   slot.x,slot.y,depth+(i%3)*.012
+  );
+
+  mesh.visible=false;
+  mesh.material.opacity=0;
+  mesh.scale.setScalar(1);
+  mesh.position.copy(mesh.userData.target);
+ });
+
+ photoPhase='spotlight';
+ phaseStart=performance.now()/1000;
+
+ controls.autoRotate=false;
+ controls.enabled=false;
+}
+
+/* LOAD PHOTO */
+
+async function loadOnePhoto(path,url){
+ if(loadedPaths.has(path))return;
+ loadedPaths.add(path);
+
+ return new Promise(resolve=>{
+  new THREE.TextureLoader().load(url,texture=>{
+   texture.colorSpace=THREE.SRGBColorSpace;
+   const image=texture.image;
+
+   createMediaCard({
+    texture,url,kind:'image',
+    width:image.naturalWidth||image.width,
+    height:image.naturalHeight||image.height
+   });
+
+   resolve();
+  },undefined,error=>{
+   console.warn('Photo error:',error);
+   resolve();
+  });
+ });
+}
+
+/* LOAD VIDEO */
+
+async function loadOneVideo(path,url){
+ if(loadedPaths.has(path))return;
+ loadedPaths.add(path);
+
+ return new Promise(resolve=>{
+  const video=document.createElement('video');
+
+  video.src=url;
+  video.crossOrigin='anonymous';
+  video.loop=true;
+  video.muted=true;
+  video.playsInline=true;
+  video.preload='auto';
+
+  video.addEventListener('loadedmetadata',()=>{
+   const texture=new THREE.VideoTexture(video);
+   texture.colorSpace=THREE.SRGBColorSpace;
+
+   createMediaCard({
+    texture,url,kind:'video',
+    videoElement:video,
+    width:video.videoWidth||16,
+    height:video.videoHeight||9
+   });
+
+   video.play().catch(()=>{});
+   resolve();
+  },{once:true});
+
+  video.addEventListener('error',()=>{
+   console.warn('Video error:',url);
+   resolve();
+  },{once:true});
+
+  video.load();
+ });
+}
+
+/* LOAD ALL CLOUD MEDIA */
+
+async function loadAllMedia(){
+ const [photos,videos]=await Promise.all([
+  supabase.storage.from(BUCKET).list('photos',{
+   limit:1000,sortBy:{column:'created_at',order:'asc'}
+  }),
+  supabase.storage.from(BUCKET).list('videos',{
+   limit:1000,sortBy:{column:'created_at',order:'asc'}
+  })
+ ]);
+
+ if(photos.error)console.warn(photos.error);
+ if(videos.error)console.warn(videos.error);
+
+ const items=[];
+
+ (photos.data||[]).forEach(item=>{
+  if(!item.name||item.name.startsWith('.'))return;
+
+  items.push({
+   path:'photos/'+item.name,
+   type:'image',
+   created:item.created_at||''
+  });
+ });
+
+ (videos.data||[]).forEach(item=>{
+  if(!item.name||item.name.startsWith('.'))return;
+  if(!/\.(mp4|webm|mov)$/i.test(item.name))return;
+
+  items.push({
+   path:'videos/'+item.name,
+   type:'video',
+   created:item.created_at||''
+  });
+ });
+
+ items.sort((a,b)=>
+  String(a.created).localeCompare(String(b.created))
+ );
+
+ for(const item of items){
+  const {data}=supabase.storage
+   .from(BUCKET).getPublicUrl(item.path);
+
+  if(item.type==='image'){
+   await loadOnePhoto(item.path,data.publicUrl);
+  }else{
+   await loadOneVideo(item.path,data.publicUrl);
+  }
+ }
+
+ mediaLoaded=true;
+ checkReady();
+}
+
+/* LOAD MUSIC */
+
+async function loadCloudMusic(){
+ const {data,error}=await supabase.storage
+  .from(BUCKET).list('music',{
+   limit:1000,sortBy:{column:'created_at',order:'desc'}
+  });
+
+ if(error){
+  console.warn('Music loading error:',error);
+  musicLoaded=true;
+  checkReady();
+  return;
+ }
+
+ const tracks=(data||[]).filter(x=>
+  x.name&&!x.name.startsWith('.')
+ );
+
+ if(!tracks.length){
+  musicLoaded=true;
+  checkReady();
+  return;
+ }
+
+ const latest=tracks[0];
+ const path='music/'+latest.name;
+
+ const {data:pub}=supabase.storage
+  .from(BUCKET).getPublicUrl(path);
+
+ const ext=latest.name.split('.').pop().toLowerCase();
+
+ if(['mp4','mov','webm'].includes(ext)){
+  const video=$('musicVideo');
+  video.src=pub.publicUrl;
+  video.load();
+ }else{
+  const audio=$('audio');
+  audio.src=pub.publicUrl;
+  audio.load();
+ }
+
+ musicLoaded=true;
+ checkReady();
+}
+
+/* READY */
+
+function checkReady(){
+ if(!mediaLoaded||!musicLoaded)return;
+
+ $('enter').disabled=false;
+ $('enter').textContent='TAP TO ENTER ♡';
+}
+
+/* ENTER */
+
+$('enter').addEventListener('click',async()=>{
+ if(entered)return;
+ entered=true;
+
+ $('enter').disabled=true;
+
+ const musicVideo=$('musicVideo');
+ const audio=$('audio');
+ const active=musicVideo.src?musicVideo:audio;
+
+ if(active.src){
+  active.volume=.75;
+  active.muted=false;
+
+  try{
+   await active.play();
+  }catch(error){
+   console.warn('Music playback blocked:',error);
+  }
+ }
+
+ $('intro').style.opacity='0';
+
+ setTimeout(()=>{
+  $('intro').style.display='none';
+ },1500);
+
+ if(mediaMeshes.length){
+  arrangeMedia();
+ }else{
+  $('ending').style.opacity='1';
+ }
+});
+
+/* SMOOTH ANIMATION */
+
+function smoothEase(x){
+ return x*x*(3-2*x);
+}
+
+/* CREATE FINAL PHOTO WALL */
+
+function createPhotoWall(){
+ if(wallCreated)return;
+ wallCreated=true;
+
+ const grid=$('wallGrid');
+
+ mediaMeshes.forEach((mesh,index)=>{
+  const item=mesh.userData;
+  const card=document.createElement('div');
+  card.className='wall-item';
+
+  if(item.kind==='image'){
+   const img=document.createElement('img');
+   img.src=item.src;
+   img.loading='lazy';
+   img.alt='Memory '+(index+1);
+   card.appendChild(img);
+  }else{
+   const video=document.createElement('video');
+   video.src=item.src;
+   video.controls=true;
+   video.playsInline=true;
+   video.loop=true;
+   video.muted=true;
+   video.preload='metadata';
+   card.appendChild(video);
+  }
+
+  grid.appendChild(card);
+ });
+
+ $('photoWall').style.display='block';
+
+ requestAnimationFrame(()=>{
+  $('photoWall').style.opacity='1';
+ });
+}
+
+/* CINEMATIC SEQUENCE */
+
+function animatePhotoPhase(now){
+
+ if(photoPhase!=='spotlight'||!mediaMeshes.length)return;
+
+ const elapsed=now-phaseStart;
+ const totalDuration=mediaMeshes.length*PHOTO_CYCLE;
+
+ /* 所有照片都播放并挂回爱心位置后，停留一小会再显示照片墙 */
+ if(elapsed>=totalDuration+FINAL_HOLD){
+  photoPhase='wall';
+  createPhotoWall();
+  return;
+ }
+
+ /* 正在最后停留阶段：保持所有照片显示在爱心位置 */
+ if(elapsed>=totalDuration){
+  mediaMeshes.forEach(mesh=>{
+   mesh.visible=true;
+   mesh.material.opacity=1;
+   mesh.position.copy(mesh.userData.target);
+   mesh.scale.setScalar(1);
+  });
+  return;
+ }
+
+ const currentIndex=Math.floor(elapsed/PHOTO_CYCLE);
+ const localTime=elapsed-currentIndex*PHOTO_CYCLE;
+
+ /* 1. 已经展示完的照片：固定挂在各自的爱心位置上 */
+ for(let i=0;i<currentIndex;i++){
+  const m=mediaMeshes[i];
+  m.visible=true;
+  m.material.opacity=1;
+  m.position.copy(m.userData.target);
+  m.scale.setScalar(1);
+ }
+
+ /* 2. 还没轮到的照片：保持隐藏 */
+ for(let i=currentIndex+1;i<mediaMeshes.length;i++){
+  const m=mediaMeshes[i];
+  m.visible=false;
+  m.material.opacity=0;
+ }
+
+ /* 3. 当前正在展示的照片 */
+ const mesh=mediaMeshes[currentIndex];
+ if(!mesh)return;
+
+ mesh.visible=true;
+
+ const targetHeartPos=mesh.userData.target;
+
+ // 放在粒子爱心稍微靠前一点的正中央
+ const centerPosition=new THREE.Vector3(0,0,1.6);
+
+ // 目标大小：大概和粒子爱心一样大（粒子爱心宽高约 3.8 左右）
+ const maxHeartBox=3.6;
+ const targetScale=Math.min(
+  maxHeartBox/mesh.userData.width,
+  maxHeartBox/mesh.userData.height
+ );
+
+ /* 阶段 A：在正中间柔和渐显 */
+ if(localTime<FADE_IN_TIME){
+  const k=smoothEase(localTime/FADE_IN_TIME);
+  mesh.position.copy(centerPosition);
+  mesh.material.opacity=k;
+  mesh.scale.setScalar(targetScale*(0.92+0.08*k));
+ }
+ /* 阶段 B：在正中间停留展示 */
+ else if(localTime<FADE_IN_TIME+HOLD_TIME){
+  mesh.position.copy(centerPosition);
+  mesh.material.opacity=1;
+  mesh.scale.setScalar(targetScale);
+ }
+ /* 阶段 C：平滑飞回爱心阵列中各自的位置，并挂在那里 */
+ else{
+  const k=smoothEase(
+   (localTime-FADE_IN_TIME-HOLD_TIME)/RETURN_TIME
+  );
+  mesh.material.opacity=1;
+  mesh.position.lerpVectors(centerPosition,targetHeartPos,k);
+  mesh.scale.setScalar(
+   THREE.MathUtils.lerp(targetScale,1,k)
+  );
+ }
+
+}
+
+/* CLICK PHOTO TO ENLARGE */
+
+let pointerStart=null;
+
+renderer.domElement.addEventListener('pointerdown',e=>{
+ pointerStart={x:e.clientX,y:e.clientY};
+});
+
+renderer.domElement.addEventListener('pointerup',e=>{
+ if(!pointerStart||!entered)return;
+
+ if(photoPhase==='spotlight'||photoPhase==='wall'){
+  pointerStart=null;
+  return;
+ }
+
+ const moved=Math.hypot(
+  e.clientX-pointerStart.x,
+  e.clientY-pointerStart.y
+ );
+
+ pointerStart=null;
+ if(moved>8)return;
+
+ pointer.x=e.clientX/innerWidth*2-1;
+ pointer.y=-(e.clientY/innerHeight)*2+1;
+
+ raycaster.setFromCamera(pointer,camera);
+
+ const hits=raycaster.intersectObjects(mediaMeshes,false);
+ if(!hits.length)return;
+
+ const item=hits[0].object.userData;
+
+ if(item.kind==='image'){
+  $('modalVideo').pause();
+  $('modalVideo').style.display='none';
+
+  $('modalImage').style.display='block';
+  $('modalImage').src=item.src;
+ }else{
+  $('modalImage').style.display='none';
+
+  const video=$('modalVideo');
+  video.style.display='block';
+  video.src=item.src;
+  video.muted=false;
+  video.currentTime=0;
+  video.play().catch(()=>{});
+ }
+
+ $('mediaModal').style.display='flex';
+});
+
+$('mediaModal').addEventListener('click',e=>{
+ if(e.target.id==='mediaModal'){
+  $('mediaModal').style.display='none';
+
+  const video=$('modalVideo');
+  video.pause();
+  video.removeAttribute('src');
+
+  $('modalImage').removeAttribute('src');
+ }
+});
+
+/* MAIN ANIMATION */
+
+const clock=new THREE.Clock();
+
+function tick(){
+ requestAnimationFrame(tick);
+
+ const t=clock.getElapsedTime();
+
+ const pulse=1+Math.sin(t*3.2)*.045;
+
+ heartA.scale.setScalar(pulse);
+ heartB.scale.setScalar(
+  1+Math.sin(t*3.2+.12)*.045
+ );
+
+ heartA.rotation.y=Math.sin(t*.35)*.08;
+ heartB.rotation.y=-Math.sin(t*.35)*.08;
+
+ heartA.material.opacity=
+  .7+Math.sin(t*2.4)*.12;
+
+ heartB.material.opacity=
+  .7+Math.sin(t*2.4+.7)*.12;
+
+ bgGroup.rotation.y=Math.sin(t*.045)*.035;
+ bgGroup.rotation.x=Math.sin(t*.035)*.02;
+
+ animatePhotoPhase(performance.now()/1000);
+
+ controls.update();
+ renderer.render(scene,camera);
+}
+
+tick();
+
+/* RESPONSIVE */
+
+addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+
+/* INITIAL LOAD */
+
+await Promise.all([
+ loadAllMedia(),
+ loadCloudMusic()
+]);
+
+</script>
+</body>
+</html>
